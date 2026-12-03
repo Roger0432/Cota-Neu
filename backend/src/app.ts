@@ -2,6 +2,7 @@ import { timingSafeEqual } from 'node:crypto'
 import express from 'express'
 import { resorts } from './catalog.js'
 import { listResorts } from './resorts.js'
+import { downloadTrailMap } from './trail-maps.js'
 
 const app = express()
 app.disable('x-powered-by')
@@ -32,6 +33,8 @@ app.get('/api/resorts/:slug', async (request, response) => {
   }
   response.json({ resort: (await listResorts()).find(resort => resort.slug === request.params.slug) })
 })
+
+app.get('/api/resorts/:slug/trail-map', downloadTrailMap)
 
 app.post('/api/refresh', async (request, response) => {
   const secret = process.env.CRON_SECRET

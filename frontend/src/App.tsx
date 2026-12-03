@@ -1,15 +1,18 @@
 import { useEffect, useState } from 'react'
 import {
   Camera, ChevronDown, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
-  ExternalLink, MapPin, MountainSnow, Search, Snowflake, Sun, Thermometer, Wind,
+  Download, ExternalLink, MapPin, MountainSnow, Search, Snowflake, Star, Sun, Thermometer, Wind,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { fetchResorts, formatDay, formatTime, measure, snowDepth } from './resorts'
+import { fetchResorts, formatDay, formatTime, measure, snowDepth, trailMapUrl } from './resorts'
 import type { Resort } from './resorts'
+import { useFavorites } from './favorites'
+import ResortBadge from './ResortBadge'
 import './styles.css'
 
 type SortOrder = 'name' | 'snow' | 'trails' | 'temperature'
-type Filter = 'all' | 'skiing' | 'reported'
+type Filter = 'all' | 'skiing' | 'reported' | 'favorites'
+type Favorites = ReturnType<typeof useFavorites>
 type LoadState = { status: 'loading' | 'error' | 'not-found' } | { status: 'ready'; resorts: Resort[] }
 
 const sortOptions: Record<SortOrder, string> = {
@@ -21,6 +24,7 @@ const sortOptions: Record<SortOrder, string> = {
 
 const filters: { value: Filter; label: string }[] = [
   { value: 'all', label: 'Totes' },
+  { value: 'favorites', label: 'Favorites' },
   { value: 'skiing', label: 'Amb pistes obertes' },
   { value: 'reported', label: 'Amb part oficial' },
 ]
@@ -65,16 +69,34 @@ function Metric({ icon: Icon, label, value }: { icon: LucideIcon; label: string;
   </div>
 }
 
-function ResortCard({ resort }: { resort: Resort }) {
+function FavoriteButton({ resort, favorites }: { resort: Resort; favorites: Favorites }) {
+  const saved = favorites.slugs.has(resort.slug)
+  return <button
+    className="favorite-button"
+    type="button"
+    aria-pressed={saved}
+    aria-label={`Estació favorita · ${resort.name}`}
+    title={saved ? 'Treu de les favorites' : 'Afegeix a les favorites'}
+    onClick={() => favorites.toggle(resort.slug)}
+  ><Star size={20} aria-hidden="true" /></button>
+}
+
+function ResortCard({ resort, favorites }: { resort: Resort; favorites: Favorites }) {
   return <article className="resort-card">
     <div className="card-heading">
-      <div>
-        <h3><a href={`/estacions/${resort.slug}`}>{resort.name}</a></h3>
-        <p><MapPin size={14} aria-hidden="true" />{resort.region}</p>
+      <div className="station-identity">
+        <ResortBadge slug={resort.slug} />
+        <div>
+          <h3><a href={`/estacions/${resort.slug}`}>{resort.name}</a></h3>
+          <p><MapPin size={14} aria-hidden="true" />{resort.region}</p>
+        </div>
       </div>
-      <span className="weather-icon"><WeatherIcon code={resort.weather?.code} /></span>
+      <FavoriteButton resort={resort} favorites={favorites} />
     </div>
-    <Status report={resort.report} />
+    <div className="card-status">
+      <Status report={resort.report} />
+      {resort.weather && <span className="card-weather"><WeatherIcon code={resort.weather.code} /></span>}
+    </div>
     <dl className="metrics">
       <Metric icon={Snowflake} label="Gruix" value={snowDepth(resort.report)} />
       <Metric icon={MountainSnow} label="Pistes" value={measure(resort.report?.trailPercent, '%')} />
@@ -99,17 +121,20 @@ function sortValue(resort: Resort, order: SortOrder) {
   }
 }
 
-function Dashboard({ resorts }: { resorts: Resort[] }) {
+function Dashboard({ resorts, favorites }: { resorts: Resort[]; favorites: Favorites }) {
   const [query, setQuery] = useState('')
   const [order, setOrder] = useState<SortOrder>('name')
   const [filter, setFilter] = useState<Filter>('all')
   const needle = normalized(query)
   const visible = resorts.filter(resort => {
     if (!normalized(`${resort.name} ${resort.region}`).includes(needle)) return false
+    if (filter === 'favorites') return favorites.slugs.has(resort.slug)
     if (filter === 'reported') return resort.report !== null
     if (filter === 'skiing') return (resort.report?.trailPercent ?? 0) > 0 && resort.report?.status !== 'closed'
     return true
   }).sort((a, b) => {
+    const favoriteOrder = Number(favorites.slugs.has(b.slug)) - Number(favorites.slugs.has(a.slug))
+    if (favoriteOrder) return favoriteOrder
     const first = sortValue(a, order)
     const second = sortValue(b, order)
     if (first != null && second != null && first !== second) return second - first
@@ -127,7 +152,7 @@ function Dashboard({ resorts }: { resorts: Resort[] }) {
       </label>
     </div>
     <div className="toolbar">
-      <div className="filters" role="group" aria-label="Filtra per estat">
+      <div className="filters" role="group" aria-label="Filtra les estacions">
         {filters.map(({ value, label }) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
       </div>
       <label className="sort">Ordena per <span>
@@ -139,22 +164,36 @@ function Dashboard({ resorts }: { resorts: Resort[] }) {
     </div>
     {noWeather && <p className="notice">La previsió meteorològica no està disponible en aquest moment.</p>}
     {visible.length > 0
-      ? <div className="resort-grid">{visible.map(resort => <ResortCard resort={resort} key={resort.slug} />)}</div>
-      : <div className="message"><h3>No s’ha trobat cap estació</h3><button type="button" onClick={() => { setQuery(''); setFilter('all') }}>Esborra els filtres</button></div>}
+      ? <div className="resort-grid">{visible.map(resort => <ResortCard resort={resort} favorites={favorites} key={resort.slug} />)}</div>
+      : <div className="message">
+        {filter === 'favorites' && favorites.slugs.size === 0
+          ? <><h3>Encara no tens estacions favorites</h3><p>Marca l’estrella d’una estació per desar-la aquí.</p></>
+          : <h3>No s’ha trobat cap estació</h3>}
+        <button type="button" onClick={() => { setQuery(''); setFilter('all') }}>Mostra totes les estacions</button>
+      </div>}
   </section>
 }
 
-function ResortDetail({ resort }: { resort: Resort }) {
+function ResortDetail({ resort, favorites }: { resort: Resort; favorites: Favorites }) {
   const { report, weather } = resort
   return <div className="container detail">
     <nav aria-label="Ubicació"><a href="/#estacions">Totes les estacions</a></nav>
     <header className="detail-heading">
-      <div>
-        <p><MapPin size={17} aria-hidden="true" />{resort.region}</p>
-        <h1>{resort.name}</h1>
-        <Status report={report} />
+      <div className="station-identity">
+        <ResortBadge slug={resort.slug} />
+        <div>
+          <p><MapPin size={17} aria-hidden="true" />{resort.region}</p>
+          <h1>{resort.name}</h1>
+          <Status report={report} />
+        </div>
       </div>
-      <a className="external" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
+      <div className="detail-actions">
+        <FavoriteButton resort={resort} favorites={favorites} />
+        {resort.trailMapFormat && <a className="external map-link" href={trailMapUrl(resort.slug)}>
+          <Download size={17} aria-hidden="true" /> Descarrega el plànol · {resort.trailMapFormat.toUpperCase()}
+        </a>}
+        <a className="external" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
+      </div>
     </header>
     <div className="detail-grid">
       <section className="panel" aria-labelledby="report-title">
@@ -210,6 +249,7 @@ export default function App() {
   const slug = /^\/estacions\/([a-z0-9-]+)\/?$/.exec(path)?.[1]
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const favorites = useFavorites()
 
   useEffect(() => {
     if (!slug && path !== '/') return
@@ -241,8 +281,11 @@ export default function App() {
     </div></header>
     <main>
       {path === '/' && <section className="hero container">
-        <h1>La neu al<br />Pirineu català</h1>
-        <p>Consulta l’estat de les pistes i la previsió de deu estacions abans de sortir cap a la muntanya.</p>
+        <div>
+          <h1>La neu al Pirineu català</h1>
+          <p>Estat de les pistes i previsió de deu estacions.</p>
+        </div>
+        <img src="/pirineu.jpg" alt="" width={300} height={106} />
       </section>}
       {notFound ? <div className="container message"><h1>Pàgina no trobada</h1><a href="/">Torna a l’inici</a></div>
         : state.status === 'loading' ? <div className="container message" role="status">Carregant les estacions…</div>
@@ -250,7 +293,7 @@ export default function App() {
           <h2>No s’han pogut carregar les dades</h2>
           <button type="button" onClick={() => { setState({ status: 'loading' }); setAttempt(value => value + 1) }}>Torna-ho a provar</button>
         </div>
-        : state.status === 'ready' && (slug ? <ResortDetail resort={state.resorts[0]} /> : <Dashboard resorts={state.resorts} />)}
+        : state.status === 'ready' && (slug ? <ResortDetail resort={state.resorts[0]} favorites={favorites} /> : <Dashboard resorts={state.resorts} favorites={favorites} />)}
     </main>
     <footer className="site-footer"><div className="container footer-inner">
       <Brand />

@@ -1,6 +1,6 @@
 # Cota Neu
 
-Estat de les pistes i previsió meteorològica de deu estacions del Pirineu català. L’aplicació combina els comunicats d’FGC, quan són vigents, amb la previsió d’Open-Meteo. Les càmeres disponibles s’obren al web del proveïdor.
+Estat de les pistes i previsió meteorològica de deu estacions del Pirineu català. L’aplicació combina els comunicats d’FGC, quan són vigents, amb la previsió d’Open-Meteo. Les càmeres disponibles s’obren al web del proveïdor. Les fitxes permeten descarregar el plànol oficial de cada estació en PDF o JPG. Els favorits es desen al navegador i es mostren primer al tauler.
 
 ## Arrencada a Windows
 

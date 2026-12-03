@@ -12,6 +12,7 @@ export interface Resort {
   name: string
   region: string
   website: string
+  trailMapFormat: 'pdf' | 'jpg' | null
   weather: {
     asOf: string
     elevation: number | null
@@ -35,6 +36,10 @@ export interface Resort {
 }
 
 const origin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '')
+
+export function trailMapUrl(slug: string) {
+  return `${origin}/api/resorts/${encodeURIComponent(slug)}/trail-map`
+}
 
 export async function fetchResorts(slug: string | undefined, signal: AbortSignal): Promise<Resort[] | null> {
   const path = slug ? `/api/resorts/${encodeURIComponent(slug)}` : '/api/resorts'

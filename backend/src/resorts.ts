@@ -1,5 +1,6 @@
 import { resorts } from './catalog.js'
 import { SourceCache } from './snapshots.js'
+import { getTrailMap } from './trail-maps.js'
 import { fetchReports, fetchWeather, fetchWebcams } from './sources.js'
 
 const minute = 60_000
@@ -20,6 +21,7 @@ export async function listResorts() {
     const staleReport = officialReport !== null && now - Date.parse(officialReport.asOf) > 36 * 60 * minute
     return {
       ...resort,
+      trailMapFormat: getTrailMap(resort.slug)?.extension ?? null,
       weather: forecast,
       weatherStale: forecast !== null && now - Date.parse(forecast.asOf) > 2 * 60 * minute,
       report: staleReport ? null : officialReport,
