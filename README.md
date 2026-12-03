@@ -38,8 +38,9 @@ Logotips de les webs de [Pirineu365](https://pirineu365.cat/es/inicio/), [Baquei
 
 Crea dos projectes de Vercel des del mateix repositori.
 
-1. **API** amb directori arrel `backend`. Vercel detecta Express a `src/app.ts`. Defineix `FRONTEND_ORIGIN` amb l’origen públic del frontend, per exemple `https://www.exemple.cat`, sense barra final.
-2. **Web** amb directori arrel `frontend`. Defineix `VITE_API_ORIGIN` amb l’origen de l’API, per exemple `https://cota-neu-api.vercel.app`. Afegeix el domini a aquest projecte. Si canvies el domini, actualitza també `FRONTEND_ORIGIN` i torna a desplegar l’API.
+1. **API** amb directori arrel `backend`. Vercel detecta Express a `src/app.ts`. Comprova que [la ruta de salut de l’API](https://cota-neu-kww8.vercel.app/api/health) respon amb `{"status":"ok"}`.
+2. **Web** amb directori arrel `frontend`. El fitxer `frontend/vercel.json` envia les peticions a `/api/` al domini públic de l’API, `cota-neu-kww8.vercel.app`. Si canvies el domini de l’API, actualitza la destinació d’aquesta regla.
+3. Deixa `VITE_API_ORIGIN` sense configurar per fer servir la regla de Vercel. Si vols cridar l’API directament des d’un altre domini, defineix `VITE_API_ORIGIN` al frontend i `FRONTEND_ORIGIN` al backend amb els orígens corresponents, sense cap ruta.
 
 Pots activar l’actualització periòdica configurant la variable de repositori de GitHub `COTA_NEU_SYNC_URL` amb l’URL completa de `/api/refresh` i el secret `CRON_SECRET` amb el mateix valor que a Vercel. El workflow queda programat dos cops per hora i també admet execució manual. GitHub pot endarrerir les execucions programades.
 
