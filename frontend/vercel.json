@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/estacions/:slug", "destination": "/index.html" }
+  ]
+}

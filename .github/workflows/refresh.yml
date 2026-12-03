@@ -1,0 +1,28 @@
+name: Refresh station data
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: refresh-station-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: vars.COTA_NEU_SYNC_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      COTA_NEU_SYNC_URL: ${{ vars.COTA_NEU_SYNC_URL }}
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+    steps:
+      - name: Request refresh
+        run: |
+          test -n "$CRON_SECRET"
+          curl --silent --show-error --fail --max-time 50 \
+            --request POST --header "Authorization: Bearer $CRON_SECRET" \
+            "$COTA_NEU_SYNC_URL"
