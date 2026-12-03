@@ -6,7 +6,6 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { fetchResorts, formatDay, formatTime, measure, snowDepth, trailMapUrl } from './resorts'
 import type { Resort } from './resorts'
-import ResortBadge from './ResortBadge'
 import ResortBanner from './ResortBanner'
 import './styles.css'
 
@@ -155,24 +154,25 @@ function Dashboard({ resorts }: { resorts: Resort[] }) {
 function ResortDetail({ resort }: { resort: Resort }) {
   const { report, weather } = resort
   return <div className="container detail">
-    <nav aria-label="Ubicació"><a href="/#estacions">Totes les estacions</a></nav>
-    <header className="detail-heading">
-      <div className="station-identity">
-        <ResortBadge slug={resort.slug} />
-        <div>
-          <p><MapPin size={17} aria-hidden="true" />{resort.region}</p>
-          <h1>{resort.name}</h1>
-          <Status report={report} />
+    <header className="detail-cover">
+      <ResortBanner slug={resort.slug} />
+      <div className="detail-summary">
+        <nav aria-label="Ubicació"><a href="/#estacions">Totes les estacions</a></nav>
+        <div className="detail-heading">
+          <div>
+            <p><MapPin size={17} aria-hidden="true" />{resort.region}</p>
+            <h1>{resort.name}</h1>
+            <Status report={report} />
+          </div>
+          <div className="detail-actions">
+            {resort.trailMapFormat && <a className="external" href={trailMapUrl(resort.slug)}>
+              <Download size={17} aria-hidden="true" /> Descarrega el plànol · {resort.trailMapFormat.toUpperCase()}
+            </a>}
+            <a className="external map-link" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
+          </div>
         </div>
       </div>
-      <div className="detail-actions">
-        {resort.trailMapFormat && <a className="external map-link" href={trailMapUrl(resort.slug)}>
-          <Download size={17} aria-hidden="true" /> Descarrega el plànol · {resort.trailMapFormat.toUpperCase()}
-        </a>}
-        <a className="external" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
-      </div>
     </header>
-    <ResortBanner slug={resort.slug} />
     <div className="detail-grid">
       <section className="panel" aria-labelledby="report-title">
         <h2 id="report-title">Part d’esquí</h2>

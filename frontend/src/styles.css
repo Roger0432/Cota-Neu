@@ -58,20 +58,6 @@ button { cursor: pointer; }
 .resort-card { padding: 1.15rem; display: flex; flex-direction: column; gap: .85rem; transition: border-color .2s, box-shadow .2s; }
 .resort-card:hover { border-color: #a4bfd4; box-shadow: 0 .45rem 1.35rem #244d7110; }
 .card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
-.station-identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
-.resort-badge {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 4.1rem;
-  height: 2.85rem;
-  padding: .3rem;
-  border: 1px solid var(--line);
-  border-radius: .6rem;
-  background: white;
-}
-.resort-badge[data-light='true'] { background: #193550; border-color: #193550; }
-.resort-badge img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .card-status { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .card-weather { display: inline-flex; color: var(--blue); }
 .card-weather svg { width: 1.25rem; height: 1.25rem; }
@@ -96,18 +82,26 @@ button { cursor: pointer; }
 .message button, .message a { display: inline-block; margin-top: 1rem; }
 .notice { padding: .7rem .85rem; background: #fff3da; color: #624416; border: 1px solid #ebd6a5; border-radius: .55rem; margin-bottom: 1rem; }
 
-.detail { padding-block: 2rem 4rem; }
-.detail-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.2rem; flex-wrap: wrap; margin-block: 2rem; }
-.detail-heading .station-identity { gap: clamp(.7rem, 2vw, 1.2rem); }
-.detail-heading .resort-badge { width: clamp(4.5rem, 11vw, 7rem); height: clamp(3rem, 8vw, 4.5rem); padding: .45rem; }
+.detail { padding-block: clamp(.75rem, 2vw, 1.5rem) 4rem; }
+.detail-cover {
+  margin-bottom: 1.25rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: white;
+}
+.detail-summary { padding: clamp(1rem, 2.8vw, 1.7rem); }
+.detail-summary nav { margin-bottom: .85rem; font-size: .9rem; }
+.detail-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
+.detail-heading p { margin-top: 0; }
+.detail-heading h1 { font-size: clamp(2.15rem, 6vw, 4rem); letter-spacing: -.05em; margin: .25rem 0 .65rem; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
-.map-link { color: var(--blue); background: white; border: 1px solid var(--line); }
-.map-link:hover { background: #e6eff9; }
-.detail-heading h1 { font-size: clamp(2.5rem, 7vw, 4.7rem); letter-spacing: -.05em; margin: .45rem 0 .85rem; }
-.external { color: white; background: #174b84; border-radius: .6rem; padding: .7rem .95rem; display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; text-decoration: none; }
+.external { color: white; background: #174b84; border: 1px solid transparent; border-radius: .6rem; padding: .65rem .85rem; display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; text-decoration: none; }
 .external:hover { background: #1a5292; }
-.resort-banner { position: relative; margin: 0 0 1.25rem; overflow: hidden; border-radius: 1rem; background: #dce8f1; }
-.resort-banner img { display: block; width: 100%; height: clamp(9.5rem, 23vw, 15rem); object-fit: cover; }
+.map-link { color: var(--blue); background: white; border-color: var(--line); }
+.map-link:hover { background: #e6eff9; }
+.resort-banner { position: relative; margin: 0; background: #dce8f1; }
+.resort-banner img { display: block; width: 100%; height: clamp(9rem, 23vw, 17rem); object-fit: cover; }
 .resort-banner figcaption {
   position: absolute;
   right: .6rem;

@@ -32,7 +32,7 @@ Obre [Cota Neu en local](http://localhost:5173/). Vite redirigeix les crides a `
 
 [Investigació i condicions de les fonts](docs/data-sources.md)
 
-Logotips de les webs de [Pirineu365](https://pirineu365.cat/es/inicio/), [Baqueira Beret](https://www.baqueira.es/), [Masella](https://www.masella.com/ca/paginas/mapa-pistes), [Port del Comte](https://portdelcomte.net/pistes/) i [Tavascan 365](https://www.tavascan365.com/).
+Les fotografies de les fitxes són a `frontend/public/resort-photos/`, amb un fitxer per estació i el crèdit visible a cada banner.
 
 ## Desplegament a Vercel
 
