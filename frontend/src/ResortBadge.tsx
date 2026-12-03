@@ -1,21 +1,21 @@
-import { Mountain } from 'lucide-react'
-
-const initials: Record<string, string> = {
-  'baqueira-beret': 'BB',
-  'la-molina': 'LM',
-  masella: 'MA',
-  'boi-taull': 'BT',
-  espot: 'ES',
-  'port-aine': 'PA',
-  vallter: 'VT',
-  'vall-de-nuria': 'VN',
-  'port-del-comte': 'PC',
-  tavascan: 'TV',
+const logos: Record<string, { file: string; light?: boolean }> = {
+  'baqueira-beret': { file: 'baqueira-beret.svg' },
+  'la-molina': { file: 'la-molina.png', light: true },
+  masella: { file: 'masella.svg' },
+  'boi-taull': { file: 'boi-taull.png', light: true },
+  espot: { file: 'espot.png', light: true },
+  'port-aine': { file: 'port-aine.png', light: true },
+  vallter: { file: 'vallter.png', light: true },
+  'vall-de-nuria': { file: 'vall-de-nuria.png', light: true },
+  'port-del-comte': { file: 'port-del-comte.png', light: true },
+  tavascan: { file: 'tavascan.png', light: true },
 }
 
 export default function ResortBadge({ slug }: { slug: string }) {
-  return <span className="resort-badge" data-resort={slug} aria-hidden="true">
-    <Mountain />
-    {initials[slug]}
+  const logo = logos[slug]
+  if (!logo) return null
+
+  return <span className="resort-badge" data-light={logo.light}>
+    <img src={`/logos/${logo.file}`} alt="" />
   </span>
 }

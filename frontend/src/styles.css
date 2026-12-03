@@ -31,24 +31,9 @@ button { cursor: pointer; }
 .brand { display: inline-flex; gap: .65rem; align-items: center; color: var(--ink); text-decoration: none; font: 800 1.17rem var(--heading); white-space: nowrap; }
 .brand-icon { display: grid; place-items: center; background: #e4effa; color: var(--blue); width: 2.45rem; height: 2.45rem; border-radius: .75rem; }
 
-.hero {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.25rem;
-  margin-top: 1.4rem;
-  padding: .8rem .85rem .8rem clamp(1rem, 3vw, 2rem);
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: white;
-}
-.hero h1 { font-size: clamp(1.55rem, 4vw, 2.45rem); letter-spacing: -.045em; font-weight: 800; }
-.hero p { margin-top: .45rem; color: var(--muted); line-height: 1.4; }
-.hero img { width: clamp(6.5rem, 23vw, 17rem); height: 6rem; object-fit: cover; object-position: center 36%; border-radius: .65rem; }
-
 .stations { padding-block: 1.9rem 4rem; scroll-margin-top: 1.5rem; }
 .section-heading, .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.section-heading h2 { font-size: clamp(1.7rem, 4vw, 2.45rem); letter-spacing: -.04em; }
+.section-heading h1 { font-size: clamp(1.7rem, 4vw, 2.45rem); letter-spacing: -.04em; }
 .section-heading p { color: var(--muted); margin-top: .55rem; }
 .search { display: flex; align-items: center; gap: .65rem; color: var(--blue); border: 1px solid var(--line); background: white; padding: 0 .85rem; border-radius: .7rem; }
 .search input { background: transparent; border: 0; min-height: 2.85rem; width: min(19rem, 29vw); color: var(--ink); }
@@ -75,40 +60,18 @@ button { cursor: pointer; }
 .card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
 .station-identity { display: flex; align-items: center; gap: .75rem; min-width: 0; }
 .resort-badge {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 2.85rem;
-  height: 2.85rem;
-  gap: .1rem;
-  border-radius: .7rem;
-  color: #155677;
-  background: #e4f2f8;
-  font: 800 .75rem/1 var(--heading);
-}
-.resort-badge svg { width: 1.125rem; height: 1.125rem; }
-.resort-badge[data-resort='baqueira-beret'], .resort-badge[data-resort='tavascan'] { color: #345998; background: #e8effc; }
-.resort-badge[data-resort='masella'], .resort-badge[data-resort='vallter'] { color: #1d614b; background: #e4f3ea; }
-.resort-badge[data-resort='boi-taull'], .resort-badge[data-resort='port-del-comte'] { color: #8c4a2d; background: #fbefe4; }
-.resort-badge[data-resort='espot'], .resort-badge[data-resort='vall-de-nuria'] { color: #654789; background: #f0eafa; }
-.resort-badge[data-resort='port-aine'] { color: #8b3956; background: #faebf1; }
-.favorite-button {
-  flex: none;
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
+  flex: none;
+  width: 4.1rem;
+  height: 2.85rem;
+  padding: .3rem;
   border: 1px solid var(--line);
-  border-radius: .65rem;
-  color: var(--muted);
+  border-radius: .6rem;
   background: white;
 }
-.favorite-button:hover { color: #986000; background: #fff8e6; }
-.favorite-button[aria-pressed='true'] { color: #855300; border-color: #efcf83; background: #fff4d4; }
-.favorite-button[aria-pressed='true'] svg { fill: #ffc455; }
+.resort-badge[data-light='true'] { background: #193550; border-color: #193550; }
+.resort-badge img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .card-status { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .card-weather { display: inline-flex; color: var(--blue); }
 .card-weather svg { width: 1.25rem; height: 1.25rem; }
@@ -136,14 +99,27 @@ button { cursor: pointer; }
 .detail { padding-block: 2rem 4rem; }
 .detail-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.2rem; flex-wrap: wrap; margin-block: 2rem; }
 .detail-heading .station-identity { gap: clamp(.7rem, 2vw, 1.2rem); }
-.detail-heading .resort-badge { width: clamp(3rem, 9vw, 4.7rem); height: clamp(3rem, 9vw, 4.7rem); font-size: clamp(.85rem, 2vw, 1.1rem); }
-.detail-heading .resort-badge svg { width: clamp(1.25rem, 3vw, 1.9rem); height: clamp(1.25rem, 3vw, 1.9rem); }
+.detail-heading .resort-badge { width: clamp(4.5rem, 11vw, 7rem); height: clamp(3rem, 8vw, 4.5rem); padding: .45rem; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
 .map-link { color: var(--blue); background: white; border: 1px solid var(--line); }
 .map-link:hover { background: #e6eff9; }
 .detail-heading h1 { font-size: clamp(2.5rem, 7vw, 4.7rem); letter-spacing: -.05em; margin: .45rem 0 .85rem; }
 .external { color: white; background: #174b84; border-radius: .6rem; padding: .7rem .95rem; display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; text-decoration: none; }
 .external:hover { background: #1a5292; }
+.resort-banner { position: relative; margin: 0 0 1.25rem; overflow: hidden; border-radius: 1rem; background: #dce8f1; }
+.resort-banner img { display: block; width: 100%; height: clamp(9.5rem, 23vw, 15rem); object-fit: cover; }
+.resort-banner figcaption {
+  position: absolute;
+  right: .6rem;
+  bottom: .6rem;
+  max-width: calc(100% - 1.2rem);
+  padding: .25rem .55rem;
+  color: white;
+  background: #102539e8;
+  border-radius: .35rem;
+  font-size: .79rem;
+}
+.resort-banner a { color: inherit; }
 .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .panel { padding: clamp(1rem, 3vw, 1.7rem); }
 .panel h2 { margin-bottom: 1rem; font-size: 1.4rem; letter-spacing: -.025em; }
@@ -168,9 +144,6 @@ button { cursor: pointer; }
 
 @media (max-width: 42rem) {
   .container { width: calc(100% - 1.5rem); }
-  .hero { margin-top: .75rem; padding: .75rem; gap: .65rem; }
-  .hero img { width: 24%; height: 4.5rem; }
-  .hero p { font-size: .9rem; }
   .stations { padding-top: 1.55rem; }
   .section-heading, .footer-inner { align-items: flex-start; flex-direction: column; }
   .search, .search input { width: 100%; }
