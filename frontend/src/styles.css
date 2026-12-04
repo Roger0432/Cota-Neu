@@ -125,6 +125,12 @@ button { cursor: pointer; }
 .detail-heading p { margin-top: 0; }
 .detail-heading h1 { font-size: clamp(2.15rem, 6vw, 4rem); letter-spacing: -.05em; margin: .25rem 0 .65rem; }
 .detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.share-options { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1rem; padding: 1rem; background: #f0f5fa; border-radius: .6rem; }
+.share-options label { flex: 1 1 16rem; min-width: 0; font-size: .85rem; }
+.share-options input { display: block; width: 100%; margin-top: .3rem; padding: .5rem; border: 1px solid #b7c8da; border-radius: .4rem; }
+.share-options p { flex-basis: 100%; margin: 0; }
+.share-options p:empty { display: none; }
+.share-close { background: transparent; border: 0; color: #174b84; text-decoration: underline; padding: .5rem; }
 .external { color: white; background: #174b84; border: 1px solid transparent; border-radius: .6rem; padding: .65rem .85rem; display: inline-flex; align-items: center; gap: .45rem; font-weight: 700; text-decoration: none; }
 .external:hover { background: #1a5292; }
 .map-link { color: var(--blue); background: white; border-color: var(--line); }

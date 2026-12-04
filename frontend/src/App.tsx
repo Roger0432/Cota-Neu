@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import {
     Camera, ChevronDown, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
-    Download, ExternalLink, MapPin, MountainSnow, Search, Snowflake, Sun, Thermometer, Wind,
+    Download, ExternalLink, MapPin, MountainSnow, Navigation, Search, Share2, Snowflake, Sun, Thermometer, Wind,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMapUrl } from './resorts'
@@ -167,6 +167,34 @@ function WebcamCard({ camera }: { camera: Webcam }) {
 
 function ResortDetail({ resort }: { resort: Resort }) {
     const { report, weather } = resort
+    const [showShareOptions, setShowShareOptions] = useState(false)
+    const [shareMessage, setShareMessage] = useState('')
+    const shareUrl = new URL(`/estacions/${resort.slug}`, window.location.origin).href
+    const shareText = `${resort.name} · Cota Neu`
+    const directionsUrl = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `Estació d’esquí ${resort.name}, Catalunya` })}`
+
+    async function shareResort() {
+        setShareMessage('')
+        if (navigator.share) {
+            try {
+                await navigator.share({ title: shareText, text: `Consulta ${resort.name} a Cota Neu`, url: shareUrl })
+                return
+            } catch (error) {
+                if (error instanceof Error && error.name === 'AbortError') return
+            }
+        }
+        setShowShareOptions(true)
+    }
+
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(shareUrl)
+            setShareMessage('Enllaç copiat!')
+        } catch {
+            setShareMessage('No s’ha pogut copiar automàticament. Selecciona l’enllaç i copia’l.')
+        }
+    }
+
     return <div className="container detail">
         <header className="detail-cover">
             <ResortBanner slug={resort.slug} />
@@ -183,8 +211,17 @@ function ResortDetail({ resort }: { resort: Resort }) {
                             <Download size={17} aria-hidden="true" /> Plànol pistes
                         </a>}
                         <a className="external map-link" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
+                        <a className="external" href={directionsUrl} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true" /> Com arribar-hi</a>
+                        <button className="external" type="button" onClick={shareResort}><Share2 size={17} aria-hidden="true" /> Comparteix</button>
                     </div>
                 </div>
+                {showShareOptions && <section className="share-options" aria-label="Comparteix l’estació">
+                    <a className="external" href={`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                    <button className="external" type="button" onClick={copyLink}>Copia l’enllaç</button>
+                    <label>Enllaç de la fitxa<input readOnly value={shareUrl} onFocus={event => event.currentTarget.select()} /></label>
+                    <button className="share-close" type="button" onClick={() => setShowShareOptions(false)}>Tanca</button>
+                    <p role="status">{shareMessage}</p>
+                </section>}
             </div>
         </header>
         <div className="detail-grid">
