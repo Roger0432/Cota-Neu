@@ -7,6 +7,12 @@ export interface WeatherDay {
   code: number | null
 }
 
+export interface Webcam {
+  name: string
+  url: string
+  previewUrl: string | null
+}
+
 export interface Resort {
   slug: string
   name: string
@@ -40,7 +46,7 @@ export interface Resort {
     liftPercent: number | null
   } | null
   oldReportDate: string | null
-  webcams: { name: string; url: string }[]
+  webcams: Webcam[]
 }
 
 const origin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '')

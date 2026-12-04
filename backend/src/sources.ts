@@ -37,6 +37,7 @@ export interface SkiReport {
 export interface Webcam {
   name: string
   url: string
+  previewUrl: string | null
 }
 
 type Row = Record<string, unknown>
@@ -215,7 +216,9 @@ export async function fetchWebcams(): Promise<ByResort<Webcam[]>> {
       const url = label(row.url)
       if (number(row.business_unit) !== resort.fgcId || number(row.is_active) !== 1 || !name || !url) return []
       try {
-        return new URL(url).protocol === 'https:' ? [{ name, url }] : []
+        if (new URL(url).protocol !== 'https:') return []
+        const previewUrl = label(object(row.imatge_2).url)
+        return [{ name, url, previewUrl: previewUrl?.startsWith('https://') ? previewUrl : null }]
       } catch {
         return []
       }

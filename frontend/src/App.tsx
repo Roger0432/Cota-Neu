@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMapUrl } from './resorts'
-import type { Resort } from './resorts'
+import type { Resort, Webcam } from './resorts'
 import ResortBanner from './ResortBanner'
 import './styles.css'
 
@@ -150,6 +150,21 @@ function Dashboard({ resorts }: { resorts: Resort[] }) {
     </section>
 }
 
+function WebcamCard({ camera }: { camera: Webcam }) {
+    const [imageFailed, setImageFailed] = useState(false)
+
+    return <li>
+        <a className="camera-card" href={camera.url}>
+            <div className="camera-preview">
+                {camera.previewUrl && !imageFailed
+                    ? <img src={camera.previewUrl} alt="" loading="lazy" decoding="async" onError={() => setImageFailed(true)} />
+                    : <span className="camera-placeholder"><Camera size={24} aria-hidden="true" />Previsualització no disponible</span>}
+            </div>
+            <span className="camera-name">{camera.name}<ExternalLink size={15} aria-hidden="true" /></span>
+        </a>
+    </li>
+}
+
 function ResortDetail({ resort }: { resort: Resort }) {
     const { report, weather } = resort
     return <div className="container detail">
@@ -216,9 +231,14 @@ function ResortDetail({ resort }: { resort: Resort }) {
         </section>}
         <section className="panel" aria-labelledby="camera-title">
             <h2 id="camera-title">Webcams</h2>
-            {resort.webcams.length ? <ul className="cameras">{resort.webcams.map(camera => <li key={camera.url + camera.name}>
-                <a href={camera.url}><Camera size={19} aria-hidden="true" />{camera.name}<ExternalLink size={15} aria-hidden="true" /></a>
-            </li>)}</ul> : <p>Sense webcams verificades a Cota Neu. Consulta el web oficial de l’estació.</p>}
+            {resort.webcams.length ? <>
+                <ul className="cameras">{resort.webcams.map(camera => (
+                    <WebcamCard key={`${camera.url}|${camera.name}|${camera.previewUrl ?? ''}`} camera={camera} />
+                ))}</ul>
+                {resort.webcams.some(camera => camera.previewUrl) && <p className="source camera-source">
+                    Imatges de <a href="https://dadesobertes.fgc.cat/explore/assets/webcams-actives-tim/">FGC Dades Obertes</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+                </p>}
+            </> : <p>Sense webcams verificades a Cota Neu. Consulta el web oficial de l’estació.</p>}
         </section>
     </div>
 }

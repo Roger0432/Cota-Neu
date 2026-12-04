@@ -147,8 +147,16 @@ button { cursor: pointer; }
 .forecast-days dl { display: grid; gap: .5rem; }
 .forecast-days dt { font-size: .875rem; color: var(--muted); }
 .forecast-days dd { font-weight: 700; }
-.cameras { display: flex; flex-wrap: wrap; gap: .65rem; padding: 0; margin: 0; list-style: none; }
-.cameras a { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid var(--line); border-radius: .6rem; padding: .65rem .8rem; }
+.cameras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: .75rem; padding: 0; margin: 0; list-style: none; }
+.camera-card { display: flex; flex-direction: column; height: 100%; color: var(--ink); text-decoration: none; border: 1px solid var(--line); border-radius: .75rem; overflow: hidden; }
+.camera-card:hover { border-color: #a4bfd4; color: var(--blue); }
+.camera-card:hover .camera-name { text-decoration: underline; }
+.camera-preview { display: grid; place-items: center; aspect-ratio: 16 / 9; background: #e8f2f9; }
+.camera-preview img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.camera-placeholder { display: grid; justify-items: center; gap: .45rem; padding: .65rem; text-align: center; color: var(--muted); font-size: .85rem; }
+.camera-name { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 3rem; padding: .6rem .8rem; font-size: .9rem; font-weight: 700; }
+.camera-name svg { flex: none; color: var(--blue); }
+.camera-source { margin-top: .75rem; }
 
 .site-footer { padding-block: 1.5rem; background: white; border-top: 1px solid var(--line); }
 .site-footer p { font-size: .875rem; color: var(--muted); }
