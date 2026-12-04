@@ -6,7 +6,7 @@ import {
 import type { LucideIcon } from 'lucide-react'
 import { fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMapUrl } from './resorts'
 import type { Resort } from './resorts'
-import ResortBanner, { PhotoCredit } from './ResortBanner'
+import ResortBanner from './ResortBanner'
 import './styles.css'
 
 const MapPage = lazy(() => import('./MapPage'))
@@ -220,7 +220,6 @@ function ResortDetail({ resort }: { resort: Resort }) {
                 <a href={camera.url}><Camera size={19} aria-hidden="true" />{camera.name}<ExternalLink size={15} aria-hidden="true" /></a>
             </li>)}</ul> : <p>Sense webcams verificades a Cota Neu. Consulta el web oficial de l’estació.</p>}
         </section>
-        <PhotoCredit slug={resort.slug} />
     </div>
 }
 
