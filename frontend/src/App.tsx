@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   Camera, ChevronDown, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
   Download, ExternalLink, MapPin, MountainSnow, Search, Snowflake, Sun, Thermometer, Wind,
@@ -8,6 +8,8 @@ import { fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMa
 import type { Resort } from './resorts'
 import ResortBanner from './ResortBanner'
 import './styles.css'
+
+const MapPage = lazy(() => import('./MapPage'))
 
 type SortOrder = 'name' | 'snow' | 'trails' | 'temperature'
 type Filter = 'all' | 'skiing' | 'reported'
@@ -226,12 +228,13 @@ function ResortDetail({ resort }: { resort: Resort }) {
 
 export default function App() {
   const path = window.location.pathname
+  const isMap = path === '/mapa' || path === '/mapa/'
   const slug = /^\/estacions\/([a-z0-9-]+)\/?$/.exec(path)?.[1]
   const [state, setState] = useState<LoadState>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    if (!slug && path !== '/') return
+    if (!slug && path !== '/' && !isMap) return
     const controller = new AbortController()
     fetchResorts(slug, controller.signal).then(resorts => {
       if (!controller.signal.aborted) setState(resorts ? { status: 'ready', resorts } : { status: 'not-found' })
@@ -239,11 +242,12 @@ export default function App() {
       if (!controller.signal.aborted) setState({ status: 'error' })
     })
     return () => controller.abort()
-  }, [path, slug, attempt])
+  }, [path, slug, isMap, attempt])
 
   useEffect(() => {
     if (slug && state.status === 'ready') document.title = `${state.resorts[0].name} · Cota Neu`
-  }, [slug, state])
+    else if (isMap) document.title = 'Mapa d’estacions · Cota Neu'
+  }, [slug, isMap, state])
 
   useEffect(() => {
     if (!slug && state.status === 'ready' && window.location.hash === '#estacions') {
@@ -251,12 +255,15 @@ export default function App() {
     }
   }, [slug, state])
 
-  const notFound = (!slug && path !== '/') || state.status === 'not-found'
+  const notFound = (!slug && path !== '/' && !isMap) || state.status === 'not-found'
 
   return <>
     <header className="site-header"><div className="container site-nav">
       <Brand />
-      <nav aria-label="Principal"><a href="/#estacions">Estacions</a></nav>
+      <nav aria-label="Principal">
+        <a href="/#estacions" aria-current={path === '/' ? 'page' : undefined}>Estacions</a>
+        <a href="/mapa" aria-current={isMap ? 'page' : undefined}>Mapa</a>
+      </nav>
     </div></header>
     <main>
       {notFound ? <div className="container message"><h1>Pàgina no trobada</h1><a href="/">Torna a l’inici</a></div>
@@ -265,7 +272,9 @@ export default function App() {
           <h2>No s’han pogut carregar les dades</h2>
           <button type="button" onClick={() => { setState({ status: 'loading' }); setAttempt(value => value + 1) }}>Torna-ho a provar</button>
         </div>
-        : state.status === 'ready' && (slug ? <ResortDetail resort={state.resorts[0]} /> : <Dashboard resorts={state.resorts} />)}
+        : state.status === 'ready' && (slug ? <ResortDetail resort={state.resorts[0]} />
+          : isMap ? <Suspense fallback={<div className="container message" role="status">Carregant el mapa…</div>}><MapPage resorts={state.resorts} /></Suspense>
+            : <Dashboard resorts={state.resorts} />)}
     </main>
     <footer className="site-footer"><div className="container footer-inner">
       <Brand />

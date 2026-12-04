@@ -11,6 +11,8 @@ export interface Resort {
   slug: string
   name: string
   region: string
+  latitude: number
+  longitude: number
   website: string
   trailMapFormat: 'pdf' | 'jpg' | null
   weather: {

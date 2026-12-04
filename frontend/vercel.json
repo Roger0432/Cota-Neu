@@ -4,6 +4,8 @@
       "source": "/api/:path*",
       "destination": "https://cota-neu-kww8.vercel.app/api/:path*"
     },
-    { "source": "/estacions/:slug", "destination": "/index.html" }
+    { "source": "/estacions/:slug", "destination": "/index.html" },
+    { "source": "/mapa", "destination": "/index.html" },
+    { "source": "/mapa/", "destination": "/index.html" }
   ]
 }

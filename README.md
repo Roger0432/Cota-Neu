@@ -1,6 +1,6 @@
 # Cota Neu
 
-Estat de les pistes i previsió meteorològica de deu estacions del Pirineu català. L’aplicació combina els comunicats d’FGC, quan són vigents, amb la previsió d’Open-Meteo. Les càmeres disponibles s’obren al web del proveïdor. Les fitxes permeten descarregar el plànol oficial de cada estació en PDF o JPG.
+Estat de les pistes i previsió meteorològica de deu estacions del Pirineu català. L’aplicació combina els comunicats d’FGC, quan són vigents, amb la previsió d’Open-Meteo. El mapa interactiu situa les deu estacions sobre OpenStreetMap. Les càmeres disponibles s’obren al web del proveïdor. Les fitxes permeten descarregar el plànol oficial de cada estació en PDF o JPG.
 
 ## Arrencada a Windows
 
@@ -27,7 +27,8 @@ Obre [Cota Neu en local](http://localhost:5173/). Vite redirigeix les crides a `
 ## Fonts i actualització
 
 - **Open-Meteo** proporciona la previsió de cinc dies en un punt per estació. Les cotes i temperatures del model poden diferir entre sectors. La data meteorològica és l’hora de validesa retornada pel model. Sis punts provenen de l’inventari d’FGC i els altres quatre aproximen les zones de base.
-- **FGC Dades Obertes** proporciona els comunicats d’hivern i les càmeres. Un part de més de 36 hores deixa d’informar de l’estat actual. En aquesta primera versió, «pistes obertes» i «remuntadors oberts» són percentatges oficials quan la font els publica.
+- **FGC Dades Obertes** proporciona els comunicats d’hivern i les càmeres. Un part de més de 36 hores deixa d’informar de l’estat actual. El percentatge de pistes obertes prové del resum oficial; el nombre de pistes i remuntadors oberts i els quilòmetres esquiables es calculen a partir del part detallat.
+- **OpenStreetMap** proporciona els mosaics del mapa. El navegador els carrega només quan es visita la pàgina «Mapa» i mostra l’atribució al mateix mapa.
 - **Disponibilitat.** El backend consulta cada font a demanda quan la seva memòria cau caduca, o quan rep una crida autoritzada de programació. Si una consulta falla, el procés conserva l’última resposta vàlida en memòria mentre continuï actiu. A Vercel, cada instància té la seva pròpia memòria cau.
 
 [Investigació i condicions de les fonts](docs/data-sources.md)
