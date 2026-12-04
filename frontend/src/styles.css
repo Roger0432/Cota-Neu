@@ -121,6 +121,14 @@ button { cursor: pointer; }
 }
 .detail-summary { padding: clamp(1rem, 2.8vw, 1.7rem); }
 .detail-summary nav { margin-bottom: .85rem; font-size: .9rem; }
+.detail-topline { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+.detail-topline nav { margin-bottom: 0; }
+.resort-actions { position: relative; flex: none; }
+.more-actions { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line); border-radius: .65rem; background: white; color: var(--ink); }
+.more-actions:hover, .more-actions[aria-expanded='true'] { background: #e6eff9; color: var(--blue); }
+.resort-actions-panel { position: absolute; top: calc(100% + .4rem); right: 0; z-index: 5; width: 12.5rem; padding: .35rem; background: white; border: 1px solid var(--line); border-radius: .75rem; box-shadow: 0 8px 24px #102e4c26; }
+.resort-actions-panel a, .resort-actions-panel button { display: flex; align-items: center; gap: .65rem; width: 100%; min-height: 44px; padding: .6rem .7rem; border: 0; border-radius: .45rem; background: transparent; color: var(--ink); text-align: left; text-decoration: none; font-size: .95rem; }
+.resort-actions-panel a:hover, .resort-actions-panel button:hover { background: #eff5f9; color: var(--blue); }
 .detail-heading { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; }
 .detail-heading p { margin-top: 0; }
 .detail-heading h1 { font-size: clamp(2.15rem, 6vw, 4rem); letter-spacing: -.05em; margin: .25rem 0 .65rem; }

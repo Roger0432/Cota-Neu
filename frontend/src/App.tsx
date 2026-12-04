@@ -1,7 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
     Camera, ChevronDown, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
-    Download, ExternalLink, MapPin, MountainSnow, Navigation, Search, Share2, Snowflake, Sun, Thermometer, Wind,
+    Download, ExternalLink, MapPin, MoreHorizontal, MountainSnow, Navigation, Search, Share2, Snowflake, Sun, Thermometer, Wind,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMapUrl } from './resorts'
@@ -167,13 +167,37 @@ function WebcamCard({ camera }: { camera: Webcam }) {
 
 function ResortDetail({ resort }: { resort: Resort }) {
     const { report, weather } = resort
+    const [actionsOpen, setActionsOpen] = useState(false)
+    const actionsRef = useRef<HTMLDivElement>(null)
+    const actionsButtonRef = useRef<HTMLButtonElement>(null)
     const [showShareOptions, setShowShareOptions] = useState(false)
     const [shareMessage, setShareMessage] = useState('')
     const shareUrl = new URL(`/estacions/${resort.slug}`, window.location.origin).href
     const shareText = `${resort.name} · Cota Neu`
     const directionsUrl = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `Estació d’esquí ${resort.name}, Catalunya` })}`
 
+    useEffect(() => {
+        if (!actionsOpen) return
+        function dismiss(event: PointerEvent) {
+            if (event.target instanceof Node && !actionsRef.current?.contains(event.target)) setActionsOpen(false)
+        }
+        function escape(event: KeyboardEvent) {
+            if (event.key === 'Escape') {
+                setActionsOpen(false)
+                actionsButtonRef.current?.focus()
+            }
+        }
+        document.addEventListener('pointerdown', dismiss)
+        document.addEventListener('keydown', escape)
+        return () => {
+            document.removeEventListener('pointerdown', dismiss)
+            document.removeEventListener('keydown', escape)
+        }
+    }, [actionsOpen])
+
     async function shareResort() {
+        setActionsOpen(false)
+        actionsButtonRef.current?.focus()
         setShareMessage('')
         if (navigator.share) {
             try {
@@ -199,7 +223,20 @@ function ResortDetail({ resort }: { resort: Resort }) {
         <header className="detail-cover">
             <ResortBanner slug={resort.slug} />
             <div className="detail-summary">
-                <nav aria-label="Ubicació"><a href="/#estacions">Totes les estacions</a></nav>
+                <div className="detail-topline">
+                    <nav aria-label="Ubicació"><a href="/#estacions">Totes les estacions</a></nav>
+                    <div className="resort-actions" ref={actionsRef} onBlur={event => {
+                        if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false)
+                    }}>
+                        <button className="more-actions" type="button" ref={actionsButtonRef} aria-label="Més opcions de l’estació" aria-expanded={actionsOpen} aria-controls="resort-actions-panel" onClick={() => setActionsOpen(open => !open)}>
+                            <MoreHorizontal size={23} aria-hidden="true" />
+                        </button>
+                        {actionsOpen && <div className="resort-actions-panel" id="resort-actions-panel">
+                            <a href={directionsUrl} target="_blank" rel="noopener noreferrer" onClick={() => { setActionsOpen(false); actionsButtonRef.current?.focus() }}><Navigation size={17} aria-hidden="true" /> Com arribar-hi</a>
+                            <button type="button" onClick={shareResort}><Share2 size={17} aria-hidden="true" /> Comparteix</button>
+                        </div>}
+                    </div>
+                </div>
                 <div className="detail-heading">
                     <div>
                         <p><MapPin size={17} aria-hidden="true" />{resort.region}</p>
@@ -211,8 +248,6 @@ function ResortDetail({ resort }: { resort: Resort }) {
                             <Download size={17} aria-hidden="true" /> Plànol pistes
                         </a>}
                         <a className="external map-link" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
-                        <a className="external" href={directionsUrl} target="_blank" rel="noopener noreferrer"><Navigation size={17} aria-hidden="true" /> Com arribar-hi</a>
-                        <button className="external" type="button" onClick={shareResort}><Share2 size={17} aria-hidden="true" /> Comparteix</button>
                     </div>
                 </div>
                 {showShareOptions && <section className="share-options" aria-label="Comparteix l’estació">
