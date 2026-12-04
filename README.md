@@ -24,6 +24,8 @@ npm run dev
 
 Obre [Cota Neu en local](http://localhost:5173/). Vite redirigeix les crides a `/api` al port 3000. Pots comprovar l’API a [localhost:3000/api/health](http://localhost:3000/api/health).
 
+Per a l'ús habitual en local no cal crear cap fitxer `.env`. Si necessites configurar variables com `PORT`, `FRONTEND_ORIGIN` o `CRON_SECRET`, les pots afegir a un fitxer `.env` a l'arrel del repositori.
+
 ## Fonts i actualització
 
 - **Open-Meteo** proporciona la previsió de cinc dies en un punt per estació. Les cotes i temperatures del model poden diferir entre sectors. La data meteorològica és l’hora de validesa retornada pel model. Sis punts provenen de l’inventari d’FGC i els altres quatre aproximen les zones de base.
