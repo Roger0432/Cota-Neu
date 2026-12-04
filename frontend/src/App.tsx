@@ -88,7 +88,6 @@ function ResortCard({ resort }: { resort: Resort }) {
     </dl>
     <div className="card-footer">
       {resort.weather && <span>{resort.weatherStale ? 'Previsió antiga' : 'Previsió'} · <time dateTime={resort.weather.asOf}>{formatTime(resort.weather.asOf)}</time></span>}
-      <a href={`/estacions/${resort.slug}`}>Veure fitxa<span className="sr-only"> de {resort.name}</span></a>
     </div>
   </article>
 }
