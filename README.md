@@ -33,7 +33,7 @@ Obre [Cota Neu en local](http://localhost:5173/). Vite redirigeix les crides a `
 
 [Investigació i condicions de les fonts](docs/data-sources.md)
 
-Les fotografies de les fitxes són a `frontend/public/resort-photos/`, amb un fitxer per estació i el crèdit visible a cada banner.
+Les fotografies de les fitxes són a `frontend/public/resort-photos/`, amb un fitxer per estació. Els crèdits es mostren al final de cada fitxa.
 
 ## Desplegament a Vercel
 

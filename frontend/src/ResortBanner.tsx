@@ -78,15 +78,21 @@ export default function ResortBanner({ slug }: { slug: string }) {
   const photo = photos[slug]
   if (!photo) return null
 
+  return <figure className="resort-banner">
+    <img src={`/resort-photos/${slug}.jpg`} alt={photo.alt} decoding="async" />
+  </figure>
+}
+
+export function PhotoCredit({ slug }: { slug: string }) {
+  const photo = photos[slug]
+  if (!photo) return null
+
   const license = licenses[photo.license]
   const source = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file)}`
 
-  return <figure className="resort-banner">
-    <img src={`/resort-photos/${slug}.jpg`} alt={photo.alt} decoding="async" />
-    <figcaption>
-      Foto d’arxiu · <a href={source}>{photo.author}</a>
-      {' · '}{license.url ? <a href={license.url}>{license.label}</a> : license.label}
-      {' · Enquadrament retallat'}
-    </figcaption>
-  </figure>
+  return <p className="photo-credit">
+    Crèdit de la fotografia: <a href={source}>{photo.author}</a>
+    {' · '}{license.url ? <a href={license.url}>{license.label}</a> : license.label}
+    {' · Enquadrament retallat'}
+  </p>
 }
