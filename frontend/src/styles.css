@@ -160,6 +160,7 @@ button { cursor: pointer; }
   .section-heading, .footer-inner { align-items: flex-start; flex-direction: column; }
   .search, .search input { width: 100%; }
   .detail-grid { grid-template-columns: 1fr; }
+  .report-metrics { flex-direction: column; }
 }
 
 @media (max-width: 50rem) {

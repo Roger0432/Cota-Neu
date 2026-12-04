@@ -12,21 +12,20 @@ import './styles.css'
 const MapPage = lazy(() => import('./MapPage'))
 
 type SortOrder = 'name' | 'snow' | 'trails' | 'temperature'
-type Filter = 'all' | 'skiing' | 'reported'
+type Filter = 'all' | 'skiing'
 
 type LoadState = { status: 'loading' | 'error' | 'not-found' } | { status: 'ready'; resorts: Resort[] }
 
 const sortOptions: Record<SortOrder, string> = {
   name: 'Nom',
-  snow: 'Gruix de neu',
-  trails: 'Percentatge de pistes obertes',
-  temperature: 'Temperatura',
+  snow: 'Gruix de neu (més gruix primer)',
+  trails: 'Pistes obertes (més pistes primer)',
+  temperature: 'Temperatura (menys temperatura primer)',
 }
 
 const filters: { value: Filter; label: string }[] = [
   { value: 'all', label: 'Totes' },
   { value: 'skiing', label: 'Amb pistes obertes' },
-  { value: 'reported', label: 'Amb part oficial' },
 ]
 
 function statusLabel(status: NonNullable<Resort['report']>['status'] | undefined) {
@@ -99,7 +98,7 @@ function normalized(input: string) {
 function sortValue(resort: Resort, order: SortOrder) {
   switch (order) {
     case 'snow': return resort.report?.snowMax ?? resort.report?.snowMin
-    case 'trails': return resort.report?.trailPercent
+    case 'trails': return resort.report?.trailsOpen
     case 'temperature': return resort.weather?.temperature
   }
 }
@@ -111,13 +110,12 @@ function Dashboard({ resorts }: { resorts: Resort[] }) {
   const needle = normalized(query)
   const visible = resorts.filter(resort => {
     if (!normalized(`${resort.name} ${resort.region}`).includes(needle)) return false
-    if (filter === 'reported') return resort.report !== null
     if (filter === 'skiing') return (resort.report?.trailPercent ?? 0) > 0 && resort.report?.status !== 'closed'
     return true
   }).sort((a, b) => {
     const first = sortValue(a, order)
     const second = sortValue(b, order)
-    if (first != null && second != null && first !== second) return second - first
+    if (first != null && second != null && first !== second) return order === 'temperature' ? first - second : second - first
     if (first != null && second == null) return -1
     if (first == null && second != null) return 1
     return a.name.localeCompare(b.name, 'ca')
@@ -178,7 +176,7 @@ function ResortDetail({ resort }: { resort: Resort }) {
       <section className="panel" aria-labelledby="report-title">
         <h2 id="report-title">Part d’esquí</h2>
         {report ? <>
-          <dl className="detail-metrics">
+          <dl className="detail-metrics report-metrics">
             <Metric icon={Snowflake} label="Gruix de neu" value={snowDepth(report)} />
             <Metric icon={MountainSnow} label="Pistes obertes" value={ratio(report.trailsOpen, report.trailsTotal)} />
             <Metric icon={MountainSnow} label="Quilòmetres esquiables" value={ratio(report.skiableKmOpen, report.skiableKmTotal, 'km')} />
