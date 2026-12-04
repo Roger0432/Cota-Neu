@@ -165,9 +165,9 @@ function ResortDetail({ resort }: { resort: Resort }) {
           </div>
           <div className="detail-actions">
             {resort.trailMapFormat && <a className="external" href={trailMapUrl(resort.slug)}>
-              <Download size={17} aria-hidden="true" /> Descarrega el plànol · {resort.trailMapFormat.toUpperCase()}
+              <Download size={17} aria-hidden="true" /> Descarrega el plànol
             </a>}
-            <a className="external map-link" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
+            <a className="external map-link" href={resort.website}><ExternalLink size={17} aria-hidden="true" /> Part de neu oficial</a>
           </div>
         </div>
       </div>
