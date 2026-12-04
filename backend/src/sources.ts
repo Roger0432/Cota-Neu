@@ -24,6 +24,12 @@ export interface SkiReport {
   snowMin: number | null
   snowMax: number | null
   quality: string | null
+  trailsOpen: number | null
+  trailsTotal: number | null
+  skiableKmOpen: number | null
+  skiableKmTotal: number | null
+  liftsOpen: number | null
+  liftsTotal: number | null
   trailPercent: number | null
   liftPercent: number | null
 }
@@ -51,6 +57,31 @@ function embedded(value: unknown): Row {
 
 function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
+}
+
+function embeddedRows(value: unknown): Row[] | null {
+  if (value == null) return null
+  try {
+    const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value
+    return Array.isArray(parsed) ? parsed.map(object) : null
+  } catch {
+    return null
+  }
+}
+
+function openCount(rows: Row[] | null): number | null {
+  return rows && rows.every(row => typeof row.is_open === 'boolean')
+    ? rows.filter(row => row.is_open).length
+    : null
+}
+
+function skiableKm(rows: Row[] | null, onlyOpen: boolean): number | null {
+  if (!rows || (onlyOpen && openCount(rows) === null)) return null
+  const selected = onlyOpen ? rows.filter(row => row.is_open) : rows
+  const lengths = selected.map(row => number(row.skiable_length, 0))
+  return lengths.some(length => length === null)
+    ? null
+    : lengths.reduce<number>((sum, length) => sum + (length ?? 0), 0) / 1000
 }
 
 function number(value: unknown, min = -Infinity, max = Infinity): number | null {
@@ -153,12 +184,20 @@ export async function fetchReports(): Promise<ByResort<SkiReport | null>> {
     }
     const snowMin = number(summary.snow_min_snow, 0)
     const snowMax = number(summary.snow_max_snow, 0)
+    const slopes = embeddedRows(part.skislopes)
+    const lifts = embeddedRows(part.skilifts)
     output[slug] = {
       asOf: new Date(time).toISOString(),
       status,
       snowMin: snowMin !== null && snowMax !== null && snowMin > snowMax ? null : snowMin,
       snowMax: snowMin !== null && snowMax !== null && snowMin > snowMax ? null : snowMax,
       quality: label(summary.snow_quality_literals_ca),
+      trailsOpen: openCount(slopes),
+      trailsTotal: slopes?.length ?? null,
+      skiableKmOpen: skiableKm(slopes, true),
+      skiableKmTotal: skiableKm(slopes, false),
+      liftsOpen: openCount(lifts),
+      liftsTotal: lifts?.length ?? null,
       trailPercent,
       liftPercent: number(summary.skilifts_open_percentage, 0, 100),
     }

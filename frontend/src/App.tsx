@@ -4,7 +4,7 @@ import {
   Download, ExternalLink, MapPin, MountainSnow, Search, Snowflake, Sun, Thermometer, Wind,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { fetchResorts, formatDay, formatTime, measure, snowDepth, trailMapUrl } from './resorts'
+import { fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMapUrl } from './resorts'
 import type { Resort } from './resorts'
 import ResortBanner from './ResortBanner'
 import './styles.css'
@@ -81,7 +81,7 @@ function ResortCard({ resort }: { resort: Resort }) {
     </div>
     <dl className="metrics">
       <Metric icon={Snowflake} label="Gruix" value={snowDepth(resort.report)} />
-      <Metric icon={MountainSnow} label="Pistes" value={measure(resort.report?.trailPercent, '%')} />
+      <Metric icon={MountainSnow} label="Pistes" value={ratio(resort.report?.trailsOpen, resort.report?.trailsTotal)} />
       <Metric icon={Thermometer} label="Temperatura" value={measure(resort.weather?.temperature, '°C')} />
     </dl>
     <div className="card-footer">
@@ -179,8 +179,10 @@ function ResortDetail({ resort }: { resort: Resort }) {
         {report ? <>
           <dl className="detail-metrics">
             <Metric icon={Snowflake} label="Gruix de neu" value={snowDepth(report)} />
-            <Metric icon={MountainSnow} label="Pistes obertes" value={measure(report.trailPercent, '%')} />
-            <Metric icon={MountainSnow} label="Remuntadors oberts" value={measure(report.liftPercent, '%')} />
+            <Metric icon={MountainSnow} label="Pistes obertes" value={ratio(report.trailsOpen, report.trailsTotal)} />
+            <Metric icon={MountainSnow} label="Quilòmetres esquiables" value={ratio(report.skiableKmOpen, report.skiableKmTotal, 'km')} />
+            <Metric icon={MountainSnow} label="Remuntadors oberts" value={ratio(report.liftsOpen, report.liftsTotal)} />
+            <Metric icon={MountainSnow} label="Percentatge de pistes obertes" value={measure(report.trailPercent, '%')} />
           </dl>
           {report.quality && <p>Qualitat de la neu · {report.quality}</p>}
           <p className="source">FGC · <time dateTime={report.asOf}>{formatTime(report.asOf)}</time></p>

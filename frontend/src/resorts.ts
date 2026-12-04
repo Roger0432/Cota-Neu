@@ -28,6 +28,12 @@ export interface Resort {
     snowMin: number | null
     snowMax: number | null
     quality: string | null
+    trailsOpen: number | null
+    trailsTotal: number | null
+    skiableKmOpen: number | null
+    skiableKmTotal: number | null
+    liftsOpen: number | null
+    liftsTotal: number | null
     trailPercent: number | null
     liftPercent: number | null
   } | null
@@ -65,6 +71,11 @@ const dayFormat = new Intl.DateTimeFormat('ca-ES', {
 
 export function measure(value: number | null | undefined, unit: string): string {
   return value == null ? '—' : `${numberFormat.format(value)} ${unit}`
+}
+
+export function ratio(open: number | null | undefined, total: number | null | undefined, unit = ''): string {
+  if (open == null || total == null) return '—'
+  return `${numberFormat.format(open)} / ${numberFormat.format(total)}${unit ? ` ${unit}` : ''}`
 }
 
 export function snowDepth(report: Resort['report']): string {
