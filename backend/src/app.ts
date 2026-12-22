@@ -23,7 +23,9 @@ app.get('/api/health', (_request, response) => {
 })
 
 app.get('/api/resorts', async (_request, response) => {
-  response.json({ resorts: await listResorts() })
+  const data = await listResorts()
+  if (data.some(item => item.report)) response.set('Vercel-CDN-Cache-Control', 's-maxage=300, stale-while-revalidate=300')
+  response.json({ resorts: data })
 })
 
 app.get('/api/resorts/:slug', async (request, response) => {
@@ -31,7 +33,9 @@ app.get('/api/resorts/:slug', async (request, response) => {
     response.status(404).json({ error: 'Estació no trobada' })
     return
   }
-  response.json({ resort: (await listResorts()).find(resort => resort.slug === request.params.slug) })
+  const [resort] = await listResorts(request.params.slug)
+  if (resort.report) response.set('Vercel-CDN-Cache-Control', 's-maxage=300, stale-while-revalidate=300')
+  response.json({ resort })
 })
 
 app.get('/api/resorts/:slug/trail-map', downloadTrailMap)
@@ -46,7 +50,8 @@ app.post('/api/refresh', async (request, response) => {
   }
   const snapshots = await listResorts()
   const forecasts = snapshots.filter(resort => resort.weather && !resort.weatherStale).length
-  response.status(forecasts ? 200 : 503).json({ activeForecasts: forecasts })
+  const reports = snapshots.filter(resort => resort.report).length
+  response.status(forecasts || reports ? 200 : 503).json({ activeForecasts: forecasts, activeReports: reports })
 })
 
 app.use((_request, response) => {

@@ -1,10 +1,10 @@
 # Cota Neu
 
-Estat de les pistes i previsió meteorològica de deu estacions del Pirineu català. L’aplicació combina els comunicats d’FGC, quan són vigents, amb la previsió d’Open-Meteo. El mapa interactiu situa les deu estacions sobre OpenStreetMap. Les càmeres disponibles s’obren al web del proveïdor. Les fitxes permeten descarregar el plànol oficial de cada estació en PDF o JPG.
+Catàleg dels Pirineus i els Alps amb part de pistes i previsió meteorològica de deu estacions del Pirineu català. L’aplicació llegeix els parts dels webs oficials i els combina amb la previsió d’Open-Meteo. El mapa interactiu situa les deu estacions sobre OpenStreetMap. Les càmeres disponibles s’obren al web del proveïdor. Les fitxes permeten descarregar el plànol oficial de cada estació en PDF o JPG.
 
 ## Arrencada a Windows
 
-Cal Node.js 24 i npm. Obre dues terminals a l’arrel del repositori.
+Cal Node.js 24, npm i Google Chrome per a les pàgines dinàmiques. Si tens Chromium en un altre directori, defineix `CHROME_PATH` amb la ruta de l’executable. A Linux el backend inclou Chromium per defecte. Obre dues terminals a l’arrel del repositori.
 
 **Terminal de l’API**
 
@@ -28,14 +28,16 @@ Per a l'ús habitual en local no cal crear cap fitxer `.env`. Si necessites conf
 
 ## Fonts i actualització
 
-- **Open-Meteo** proporciona la previsió de cinc dies en un punt per estació. Les cotes i temperatures del model poden diferir entre sectors. La data meteorològica és l’hora de validesa retornada pel model. Sis punts provenen de l’inventari d’FGC i els altres quatre aproximen les zones de base.
-- **FGC Dades Obertes** proporciona els comunicats d’hivern i les càmeres. Un part de més de 36 hores deixa d’informar de l’estat actual. El percentatge de pistes obertes prové del resum oficial; el nombre de pistes i remuntadors oberts i els quilòmetres esquiables es calculen a partir del part detallat.
-- **OpenStreetMap** proporciona els mosaics del mapa. El navegador els carrega només quan es visita la pàgina «Mapa» i mostra l’atribució al mateix mapa.
-- **Disponibilitat.** El backend consulta cada font a demanda quan la seva memòria cau caduca, o quan rep una crida autoritzada de programació. Si una consulta falla, el procés conserva l’última resposta vàlida en memòria mentre continuï actiu. A Vercel, cada instància té la seva pròpia memòria cau.
+- **Part d’esquí.** El backend consulta cada web oficial amb una memòria cau independent de 25 minuts. Playwright llegeix el contingut que genera JavaScript a Pirineu365 i Baqueira. Cheerio processa l’HTML de Port del Comte, Tavascan i la portada de Masella, que conserva el resum d’avui quan l’Infoneu ja anuncia demà. La fitxa enllaça la pàgina d’on s’ha extret el part.
+- **Vigència.** Els parts amb hora caduquen al cap de 36 hores. Els que només tenen data es mostren durant aquell dia a Catalunya. Si falla una font es conserva l’última lectura vàlida de la instància fins que caduqui. Un web inaccessible o un canvi de format pot deixar una estació sense part. Quan el web de Baqueira o Port del Comte falla o caduca, es comprova el part alpí de [Neu de Lleida](https://esqui.aralleida.cat/). Les sis estacions de Pirineu365 tenen com a segona opció el part d’hivern d’FGC Dades Obertes. A Tavascan els avisos explícits de tancament alpí de tota la temporada es conserven fins al 30 de juny, sense arrossegar les lectures diàries ni els recomptes nòrdics.
+- **Temps.** Es prioritzen les observacions de la cota més baixa disponible al part. Open-Meteo proporciona l’estimació quan falta una observació i la previsió de cinc dies a la cota del model. Si falta el gruix del part, la fitxa identifica el gruix estimat sobre el terreny a la cota del model. Els valors de la taula de previsió corresponen a la nevada diària.
+- **Altres fonts.** FGC Dades Obertes proporciona les webcams. Sis coordenades provenen de l’inventari d’FGC. El mapa utilitza OpenStreetMap.
 
-[Investigació i condicions de les fonts](docs/data-sources.md)
+El catàleg en preparació es defineix a `frontend/src/zones.ts`. Es pot obrir una zona amb `/?zona=andorra` o `/?zona=alps-francesos`. La selecció es recorda al navegador. Només les estacions de Catalunya disposen de dades, fitxa i marcador al mapa.
 
-Les fotografies de les fitxes són a `frontend/public/resort-photos/`, amb un fitxer per estació. Els crèdits es mostren al final de cada fitxa.
+La consulta d’una fitxa només llegeix el part de l’estació seleccionada. El navegador reutilitza el llistat durant tres minuts en la mateixa pestanya. Per provar els lectors sense connexió, executa `npm test` dins de `backend`.
+
+[Investigació inicial de fonts i condicions](docs/data-sources.md)
 
 ## Desplegament a Vercel
 

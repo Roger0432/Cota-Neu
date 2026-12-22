@@ -1,3 +1,4 @@
+import { summary, type SkiReport } from './reports.js'
 import { resorts } from './catalog.js'
 
 export interface WeatherDay {
@@ -10,28 +11,13 @@ export interface WeatherDay {
 }
 
 export interface Weather {
+  snowDepthCm: number | null
   asOf: string
   elevation: number | null
   temperature: number | null
   wind: number | null
   code: number | null
   days: WeatherDay[]
-}
-
-export interface SkiReport {
-  asOf: string
-  status: 'open' | 'partial' | 'closed' | null
-  snowMin: number | null
-  snowMax: number | null
-  quality: string | null
-  trailsOpen: number | null
-  trailsTotal: number | null
-  skiableKmOpen: number | null
-  skiableKmTotal: number | null
-  liftsOpen: number | null
-  liftsTotal: number | null
-  trailPercent: number | null
-  liftPercent: number | null
 }
 
 export interface Webcam {
@@ -47,42 +33,8 @@ function object(value: unknown): Row {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Row : {}
 }
 
-function embedded(value: unknown): Row {
-  if (typeof value !== 'string') return object(value)
-  try {
-    return object(JSON.parse(value))
-  } catch {
-    return {}
-  }
-}
-
 function array(value: unknown): unknown[] {
   return Array.isArray(value) ? value : []
-}
-
-function embeddedRows(value: unknown): Row[] | null {
-  if (value == null) return null
-  try {
-    const parsed: unknown = typeof value === 'string' ? JSON.parse(value) : value
-    return Array.isArray(parsed) ? parsed.map(object) : null
-  } catch {
-    return null
-  }
-}
-
-function openCount(rows: Row[] | null): number | null {
-  return rows && rows.every(row => typeof row.is_open === 'boolean')
-    ? rows.filter(row => row.is_open).length
-    : null
-}
-
-function skiableKm(rows: Row[] | null, onlyOpen: boolean): number | null {
-  if (!rows || (onlyOpen && openCount(rows) === null)) return null
-  const selected = onlyOpen ? rows.filter(row => row.is_open) : rows
-  const lengths = selected.map(row => number(row.skiable_length, 0))
-  return lengths.some(length => length === null)
-    ? null
-    : lengths.reduce<number>((sum, length) => sum + (length ?? 0), 0) / 1000
 }
 
 function number(value: unknown, min = -Infinity, max = Infinity): number | null {
@@ -105,7 +57,7 @@ export async function fetchWeather(): Promise<ByResort<Weather>> {
   url.search = new URLSearchParams({
     latitude: resorts.map(({ latitude }) => latitude).join(','),
     longitude: resorts.map(({ longitude }) => longitude).join(','),
-    current: 'temperature_2m,wind_speed_10m,weather_code',
+    current: 'temperature_2m,wind_speed_10m,weather_code,snow_depth',
     daily: 'temperature_2m_min,temperature_2m_max,wind_speed_10m_max,snowfall_sum,weather_code',
     forecast_days: '5',
     timezone: 'Europe/Madrid',
@@ -135,7 +87,9 @@ export async function fetchWeather(): Promise<ByResort<Weather>> {
       }]
     })
     if (!days.length) continue
+    const depth = object(row.current_units).snow_depth === 'm' ? number(current.snow_depth, 0) : null
     forecasts[resort.slug] = {
+      snowDepthCm: depth === null ? null : Math.round(depth * 100),
       asOf: new Date(timestamp * 1000).toISOString(),
       elevation: number(row.elevation),
       temperature: number(current.temperature_2m),
@@ -153,57 +107,6 @@ async function fgcRows(dataset: string): Promise<Row[]> {
   const result = object(await getJson(url))
   if (!Array.isArray(result.results)) throw new Error(`Unexpected FGC response for ${dataset}`)
   return result.results.map(object)
-}
-
-export async function fetchReports(): Promise<ByResort<SkiReport | null>> {
-  const [detail, reports] = await Promise.all([
-    fgcRows('estat-obertura-equipaments-turistics-dev'),
-    fgcRows('estat-d-obertura-de-les-explotacions'),
-  ])
-  const output: ByResort<SkiReport | null> = {}
-  for (const { fgcId, slug } of resorts) {
-    if (!fgcId) continue
-    output[slug] = null
-    const part = detail.find(row => number(embedded(row.bunit).id) === fgcId)
-    const summary = reports.find(row => number(row.bunit_id) === fgcId)
-    if (!part || !summary || embedded(part.season).value !== 'winter') continue
-
-    const detailTime = Date.parse(label(part.last_update) ?? '')
-    const summaryTime = Date.parse(label(summary.last_update) ?? '')
-    // Both endpoints must describe the same report. Tolerate the known
-    // timezone discrepancy but use the older timestamp for freshness.
-    if (!Number.isFinite(detailTime) || !Number.isFinite(summaryTime) || Math.abs(detailTime - summaryTime) > 2 * 3600_000) continue
-    const time = Math.min(detailTime, summaryTime)
-    if (time > Date.now() + 10 * 60_000) continue
-
-    const trailPercent = number(summary.skislopes_open_percentage, 0, 100)
-    const open = embedded(summary.open_status).value ?? embedded(part.open_status).value
-    let status: SkiReport['status'] = null
-    if (open === 'closed') status = 'closed'
-    if (trailPercent !== null && trailPercent > 0 && open !== 'closed') {
-      status = trailPercent === 100 ? 'open' : 'partial'
-    }
-    const snowMin = number(summary.snow_min_snow, 0)
-    const snowMax = number(summary.snow_max_snow, 0)
-    const slopes = embeddedRows(part.skislopes)
-    const lifts = embeddedRows(part.skilifts)
-    output[slug] = {
-      asOf: new Date(time).toISOString(),
-      status,
-      snowMin: snowMin !== null && snowMax !== null && snowMin > snowMax ? null : snowMin,
-      snowMax: snowMin !== null && snowMax !== null && snowMin > snowMax ? null : snowMax,
-      quality: label(summary.snow_quality_literals_ca),
-      trailsOpen: openCount(slopes),
-      trailsTotal: slopes?.length ?? null,
-      skiableKmOpen: skiableKm(slopes, true),
-      skiableKmTotal: skiableKm(slopes, false),
-      liftsOpen: openCount(lifts),
-      liftsTotal: lifts?.length ?? null,
-      trailPercent,
-      liftPercent: number(summary.skilifts_open_percentage, 0, 100),
-    }
-  }
-  return output
 }
 
 export async function fetchWebcams(): Promise<ByResort<Webcam[]>> {
@@ -225,4 +128,54 @@ export async function fetchWebcams(): Promise<ByResort<Webcam[]>> {
     })
   }
   return output
+}
+
+function embedded(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  try { return JSON.parse(value) } catch { return null }
+}
+
+function equipment(value: unknown) {
+  const items = array(embedded(value)).map(object)
+  const total = items.length || null
+  const open = total && items.every(item => typeof item.is_open === 'boolean')
+    ? items.filter(item => item.is_open).length : null
+  return { items, open, total }
+}
+
+// Only used when a Pirineu365 report is missing or expired.
+export function parseFgcReports(rows: Row[]) {
+  const reports: ByResort<SkiReport> = {}
+  for (const row of rows) {
+    const id = number(object(embedded(row.bunit)).id)
+    const station = resorts.find(resort => resort.fgcId === id)
+    if (!station || object(embedded(row.season)).value !== 'winter') continue
+    const timestamp = Date.parse(label(row.last_update) ?? '')
+    if (!Number.isFinite(timestamp)) continue
+    const snow = object(embedded(row.snow))
+    const slopes = equipment(row.skislopes)
+    const lifts = equipment(row.skilifts)
+    const status = object(embedded(row.open_status)).value
+    const km = (openOnly: boolean) => {
+      if (!slopes.total || (openOnly && slopes.open === null)) return null
+      const lengths = slopes.items.filter(item => !openOnly || item.is_open).map(item => number(item.skiable_length, 0))
+      if (lengths.some(n => n === null)) return null
+      return lengths.reduce<number>((sum, n) => sum + (n ?? 0), 0) / 1000
+    }
+    try {
+      reports[station.slug] = summary(new Date(timestamp).toISOString(),
+        'https://dadesobertes.fgc.cat/explore/assets/estat-obertura-equipaments-turistics-dev/', {
+          sourceName: 'FGC Dades Obertes', state: status === 'closed' ? 'Tancat' : status === 'open' ? 'Obert' : '',
+          snowMin: number(snow.min_snow, 0), snowMax: number(snow.max_snow, 0),
+          quality: label(object(object(snow.quality).literals).ca),
+          trailsOpen: slopes.open, trailsTotal: slopes.total, liftsOpen: lifts.open, liftsTotal: lifts.total,
+          skiableKmOpen: km(true), skiableKmTotal: km(false),
+        })
+    } catch { /* A missing report must not suppress the other stations. */ }
+  }
+  return reports
+}
+
+export async function fetchFgcReports() {
+  return parseFgcReports(await fgcRows('estat-obertura-equipaments-turistics-dev'))
 }

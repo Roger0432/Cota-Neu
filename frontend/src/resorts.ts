@@ -22,6 +22,7 @@ export interface Resort {
   website: string
   trailMapFormat: 'pdf' | 'jpg' | null
   weather: {
+    snowDepthCm: number | null
     asOf: string
     elevation: number | null
     temperature: number | null
@@ -31,6 +32,10 @@ export interface Resort {
   } | null
   weatherStale: boolean
   report: {
+    source: string
+    sourceName: string
+    closedSeason: string | null
+    observation: { temperature: number; wind: number | null; elevation: number | null } | null
     asOf: string
     status: 'open' | 'partial' | 'closed' | null
     snowMin: number | null
@@ -56,11 +61,26 @@ export function trailMapUrl(slug: string) {
 }
 
 export async function fetchResorts(slug: string | undefined, signal: AbortSignal): Promise<Resort[] | null> {
+  // Reuse a recently loaded list when opening a station or returning to the map.
+  const key = 'cota-neu:official:v2:' + origin
+  try {
+    const cached = JSON.parse(sessionStorage.getItem(key) ?? 'null')
+    if (cached?.expires > Date.now()) {
+      if (!slug) return cached.resorts
+      const resort = cached.resorts.find((item: Resort) => item.slug === slug)
+      if (resort) return [resort]
+    }
+  } catch { /* Storage can be disabled. */ }
   const path = slug ? `/api/resorts/${encodeURIComponent(slug)}` : '/api/resorts'
   const response = await fetch(origin + path, { signal })
   if (slug && response.status === 404) return null
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const body = await response.json()
+  if (!slug && body.resorts.some((item: Resort) => item.report)) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify({ expires: Date.now() + 180_000, resorts: body.resorts }))
+    } catch { /* Storage can be disabled. */ }
+  }
   return slug ? [body.resort] : body.resorts
 }
 
@@ -73,17 +93,22 @@ const dateFormat = new Intl.DateTimeFormat('ca-ES', {
 const dayFormat = new Intl.DateTimeFormat('ca-ES', {
   weekday: 'short',
   day: 'numeric',
-  month: 'short',
   timeZone: 'UTC',
 })
 
 export function measure(value: number | null | undefined, unit: string): string {
-  return value == null ? '—' : `${numberFormat.format(value)} ${unit}`
+  return value == null ? '—' : `${numberFormat.format(value)}${unit && unit !== '°' ? ' ' : ''}${unit}`
 }
 
 export function ratio(open: number | null | undefined, total: number | null | undefined, unit = ''): string {
-  if (open == null || total == null) return '—'
+  if (open == null) return '—'
+  if (total == null) return measure(open, unit)
   return `${numberFormat.format(open)} / ${numberFormat.format(total)}${unit ? ` ${unit}` : ''}`
+}
+
+export function estimatedDepth(resort: Resort) {
+  if (resort.report?.snowMin != null || resort.report?.snowMax != null || resort.weatherStale) return null
+  return resort.weather?.snowDepthCm ?? null
 }
 
 export function snowDepth(report: Resort['report']): string {
@@ -94,6 +119,7 @@ export function snowDepth(report: Resort['report']): string {
 }
 
 export function formatTime(value: string) {
+  if (value.length === 10) return new Date(value).toLocaleDateString('ca-ES', { timeZone: 'UTC' })
   return dateFormat.format(new Date(value))
 }
 
