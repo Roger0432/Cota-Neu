@@ -7,6 +7,8 @@ interface Observation {
 }
 
 interface Fields {
+  retrieved?: boolean
+  scope?: string
   sourceName?: string
   closedSeason?: string
   snowMin?: number | null
@@ -28,7 +30,7 @@ const madrid = new Intl.DateTimeFormat('sv-SE', {
 })
 
 // Source dates are Madrid local time. Preserve day-only precision where no hour is published.
-function reportTime(text: string) {
+export function reportTime(text: string) {
   const match = text.match(/(?<!\d)(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\b(?:[\s,(]+(\d{1,2}):(\d{2})\s*(AM|PM)?)?/i)
   if (!match) throw new Error('Missing publication date')
   const [, d, m, y, h, min, period] = match
@@ -51,12 +53,12 @@ export function freshness(asOf: string, now: number) {
   return elapsed < -600000 ? 'future' : elapsed > 36 * 3600000 ? 'old' : 'current'
 }
 
-function amount(text?: string) {
+export function amount(text?: string) {
   const match = text?.match(/-?\d+(?:[.,]\d+)?/)
   return match ? Number(match[0].replace(',', '.')) : null
 }
 
-function pair(text: string) {
+export function pair(text: string) {
   const match = text.match(/(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/)
   return [amount(match?.[1]), amount(match?.[2])] as const
 }
@@ -79,13 +81,15 @@ export function summary(asOf: string, source: string, fields: Fields) {
   const skiableKmOpen = closed && fields.skiableKmOpen ? null : fields.skiableKmOpen ?? null
   let status: 'closed' | 'open' | 'partial' | null = null
   if (closed) status = 'closed'
-  else if (trailsOpen || skiableKmOpen || (trailsOpen === null && /^(obert|abiert)/i.test(state))) {
-    status = trailsTotal && trailsOpen !== null && trailsOpen < trailsTotal ? 'partial' : 'open'
+  else if (trailsOpen || skiableKmOpen || (trailsOpen === null && skiableKmOpen === null && /^(obert|abiert)/i.test(state))) {
+    status = (trailsTotal && trailsOpen !== null && trailsOpen < trailsTotal) ||
+      (skiableKmTotal && skiableKmOpen !== null && skiableKmOpen < skiableKmTotal) ? 'partial' : 'open'
   }
   if (!status && [trailsOpen, skiableKmOpen, liftsOpen, snowMin, snowMax].every(n => n === null)) {
     throw new Error('Missing ski report')
   }
   return {
+    retrieved: fields.retrieved ?? false, scope: fields.scope ?? null,
     sourceName: fields.sourceName ?? 'Part oficial', closedSeason: fields.closedSeason ?? null,
     source, asOf, status, observation, trailsOpen, trailsTotal, liftsOpen, liftsTotal, skiableKmOpen, skiableKmTotal,
     snowMin: invalidRange ? null : snowMin,
@@ -205,6 +209,7 @@ export type SkiReport = ReturnType<typeof summary>
 // never an old depth, lift count, Nordic opening or weather observation.
 export function currentReport(report: SkiReport | undefined, now: number): SkiReport | null {
   if (!report || freshness(report.asOf, now) === 'future') return null
+  if (report.retrieved && now - Date.parse(report.asOf) > 3600000) return null
   if (report.closedSeason) {
     const [start, end] = report.closedSeason.split('-').map(Number)
     const today = madrid.format(now).slice(0, 10)

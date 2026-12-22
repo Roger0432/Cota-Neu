@@ -17,6 +17,8 @@ export interface Resort {
   slug: string
   name: string
   region: string
+  zone: string
+  circuits?: { name: string; km: number }[]
   latitude: number
   longitude: number
   website: string
@@ -34,6 +36,8 @@ export interface Resort {
   report: {
     source: string
     sourceName: string
+    retrieved: boolean
+    scope: string | null
     closedSeason: string | null
     observation: { temperature: number; wind: number | null; elevation: number | null } | null
     asOf: string
@@ -60,9 +64,9 @@ export function trailMapUrl(slug: string) {
   return `${origin}/api/resorts/${encodeURIComponent(slug)}/trail-map`
 }
 
-export async function fetchResorts(slug: string | undefined, signal: AbortSignal): Promise<Resort[] | null> {
+export async function fetchResorts(slug: string | undefined, zone: string, signal: AbortSignal): Promise<Resort[] | null> {
   // Reuse a recently loaded list when opening a station or returning to the map.
-  const key = 'cota-neu:official:v2:' + origin
+  const key = 'cota-neu:v3:' + zone + ':' + origin
   try {
     const cached = JSON.parse(sessionStorage.getItem(key) ?? 'null')
     if (cached?.expires > Date.now()) {
@@ -71,7 +75,7 @@ export async function fetchResorts(slug: string | undefined, signal: AbortSignal
       if (resort) return [resort]
     }
   } catch { /* Storage can be disabled. */ }
-  const path = slug ? `/api/resorts/${encodeURIComponent(slug)}` : '/api/resorts'
+  const path = slug ? `/api/resorts/${encodeURIComponent(slug)}` : '/api/resorts?zone=' + encodeURIComponent(zone)
   const response = await fetch(origin + path, { signal })
   if (slug && response.status === 404) return null
   if (!response.ok) throw new Error(`HTTP ${response.status}`)

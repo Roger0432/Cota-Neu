@@ -1,6 +1,6 @@
-import { chromium, type Browser } from 'playwright-core'
+import { chromium, type Browser, type Page } from 'playwright-core'
 import type { Resort } from './catalog.js'
-import { freshness, parseBaqueira, parseLleida, parseReport } from './reports.js'
+import { type SkiReport, freshness, parseBaqueira, parseLleida, parseReport } from './reports.js'
 
 async function launch() {
   const executablePath = process.env.CHROME_PATH
@@ -14,7 +14,7 @@ async function launch() {
 let browser: Promise<Browser> | undefined
 let readers = 0
 
-async function renderReport(url: string) {
+export async function renderReport(url: string, extract?: (page: Page) => Promise<SkiReport>) {
   readers++
   browser ??= launch()
   try {
@@ -28,12 +28,14 @@ async function renderReport(url: string) {
         if (pirineu && target.pathname.startsWith('/wp-content/plugins/')) return route.abort()
         const allowed = target.protocol === 'https:' &&
           (!pirineu || target.hostname === 'pirineu365.cat' || target.hostname.endsWith('.pirineu365.cat'))
-        return allowed && ['document', 'script', 'xhr', 'fetch'].includes(request.resourceType())
+        const type = request.resourceType()
+        return allowed && (['document', 'script', 'xhr', 'fetch'].includes(type) || (extract && type === 'stylesheet'))
           ? route.continue() : route.abort()
       })
       const response = await page.goto(url, { waitUntil: 'commit', timeout: 8000 })
       if (!response?.ok()) throw new Error('HTTP ' + response?.status())
       // Read the rendered report, never the network responses of the site's scripts.
+      if (extract) return await extract(page)
       if (!pirineu) {
         await page.getByText(/actualiza(?:do|ción)/i).first().waitFor({ timeout: 9000 })
         return parseBaqueira(await page.locator('body').innerText(), url)

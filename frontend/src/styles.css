@@ -77,6 +77,7 @@ button { cursor: pointer; }
 .metric dt svg { flex: none; color: var(--blue); }
 .metric dd { font-weight: 700; margin-top: .3rem; }
 .metric abbr { text-decoration: none; }
+.report-scope { font-size: .88rem; font-weight: 600; color: var(--blue); }
 .card-footer { display: flex; flex-wrap: wrap; gap: .4rem .8rem; justify-content: space-between; margin-top: auto; align-items: center; color: var(--muted); font-size: .82rem; }
 .message { padding: 2.5rem 1rem; text-align: center; margin-block: 2rem; }
 .message p { margin-top: .65rem; color: var(--muted); }
@@ -145,6 +146,7 @@ button { cursor: pointer; }
 .detail > .panel { margin-top: 1rem; }
 .snow-band { display: grid; grid-template-columns: 1.1fr 1fr; background: #eaf4fe; padding: 1rem; border-radius: .75rem; }
 .snow-band .metric + .metric { padding-left: 1rem; border-left: 1px solid #c6dcec; }
+.snow-band .metric:only-child { grid-column: 1 / -1; }
 .snow-band dt { color: #29547d; }
 .snow-band dd { font: 800 clamp(1.15rem, 5vw, 1.55rem) var(--heading); letter-spacing: -.035em; overflow-wrap: anywhere; }
 .snow-band dd::first-letter { text-transform: uppercase; }
@@ -157,6 +159,11 @@ button { cursor: pointer; }
 .track { grid-column: 1 / -1; height: .38rem; background: #e5edf4; border-radius: 1rem; }
 .track span { display: block; height: 100%; background: #2175be; border-radius: inherit; }
 .missing-report { color: var(--muted); line-height: 1.5; }
+.ski-panel .report-scope { margin-bottom: .75rem; }
+.missing-report h3 { font-size: 1rem; color: var(--ink); }
+.circuits { margin: .4rem 0 1rem; }
+.circuits div { display: flex; justify-content: space-between; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.circuits dd { font-weight: 700; color: var(--ink); }
 .missing-report a { display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; font-weight: 700; }
 .conditions { display: flex; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
 .conditions dd { font-size: 1.1rem; }
@@ -244,13 +251,6 @@ button { cursor: pointer; }
 .zone-select svg:last-child { left: auto; right: .85rem; }
 .zone-select select { appearance: none; width: 100%; height: 100%; min-height: 46px; padding: 0 2.45rem; color: var(--ink); background: white; border: 1px solid var(--line); border-radius: .7rem; font-weight: 700; cursor: pointer; }
 .zone-toolbar .search, .zone-toolbar input { min-width: 0; width: 100%; }
-.preview-notice { font-size: .92rem; color: var(--muted); margin: 1.2rem 0; line-height: 1.45; }
-.preview-card { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .8rem; }
-.preview-card:hover { border-color: var(--line); box-shadow: none; }
-.preview-icon { width: 2.65rem; height: 2.65rem; display: grid; place-items: center; color: var(--blue); background: #eaf4fe; border-radius: .75rem; }
-.preview-card h3 { font-size: 1.14rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
-.preview-card p { color: var(--muted); font-size: .88rem; margin-top: .3rem; }
-.preview-state { grid-column: 2; justify-self: start; color: #435b72; font-weight: 600; font-size: .79rem; border-radius: .4rem; background: #edf2f6; padding: .2rem .5rem; }
 .season-note { color: var(--muted); margin: 0 0 .85rem; }
 .source + .missing-report { margin-top: .9rem; }
 @media (max-width: 52rem) {
@@ -263,7 +263,4 @@ button { cursor: pointer; }
 @media (max-width: 36rem) {
   .zone-toolbar { grid-template-columns: minmax(0, 1fr); margin-top: .85rem; }
   .sort { width: 100%; justify-content: space-between; }
-  .preview-card { padding: .95rem; gap: .55rem .8rem; }
-  .preview-icon { grid-row: span 2; align-self: start; }
-  .resort-grid:has(.preview-card) { gap: .65rem; }
 }

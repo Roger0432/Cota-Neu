@@ -19,7 +19,7 @@ type LoadState = { status: 'loading' | 'error' | 'not-found' } | { status: 'read
 const sortOptions: Record<SortOrder, string> = {
     name: 'Nom',
     snow: 'Gruix de neu',
-    trails: 'Pistes obertes',
+    trails: '% d’obertura',
     temperature: 'Temperatura',
 }
 
@@ -56,8 +56,9 @@ function Brand() {
 }
 
 function Status({ report }: { report: Resort['report'] }) {
+    const zero = report?.trailsOpen === 0 || report?.skiableKmOpen === 0
     return <span className={`status status--${report?.status ?? 'unknown'}`}>
-        <span aria-hidden="true" />{statusLabel(report?.status)}
+        <span aria-hidden="true" />{zero && !report?.status ? 'Sense pistes obertes' : statusLabel(report?.status)}
     </span>
 }
 
@@ -68,27 +69,38 @@ function Metric({ icon: Icon, label, value }: { icon: LucideIcon; label: string;
     </div>
 }
 
+function AccessMetric({ resort }: { resort: Resort }) {
+    const report = resort.report
+    if (report?.trailsOpen != null) {
+        return <Metric icon={MountainSnow} label={resort.zone === 'navarra' ? 'Circuits' : 'Pistes'} value={ratio(report.trailsOpen, report.trailsTotal)} />
+    }
+    if (report?.skiableKmOpen != null) return <Metric icon={Route} label="Km oberts" value={measure(report.skiableKmOpen, '')} />
+    if (report?.liftsOpen != null) return <Metric icon={CableCar} label="Remuntadors" value={ratio(report.liftsOpen, report.liftsTotal)} />
+    return <Metric icon={Wind} label="Vent" value={measure(resort.weather?.wind, 'km/h')} />
+}
+
 function ResortCard({ resort }: { resort: Resort }) {
     const estimate = estimatedDepth(resort)
     return <article className="resort-card">
         <div className="card-heading">
             <div>
                 <h3><a href={`/estacions/${resort.slug}`}>{resort.name}</a></h3>
-                <p><MapPin size={14} aria-hidden="true" />{resort.region}</p>
+                <p><MapPin size={14} aria-hidden="true" />{resort.region}{resort.zone === 'navarra' && ' · Esquí nòrdic'}</p>
             </div>
         </div>
         <div className="card-status">
             <Status report={resort.report} />
             {resort.weather && <span className="card-weather"><WeatherIcon code={resort.weather.code} /></span>}
         </div>
+        {resort.report?.scope && <p className="report-scope">{resort.report.scope}</p>}
         <dl className="metrics">
             <Metric icon={Snowflake} label={estimate == null ? 'Gruix' : 'Gruix estimat'} value={estimate == null ? snowDepth(resort.report) : measure(estimate, 'cm')} />
-            <Metric icon={MountainSnow} label="Pistes" value={ratio(resort.report?.trailsOpen, resort.report?.trailsTotal)} />
+            <AccessMetric resort={resort} />
             <Metric icon={Thermometer} label="Temperatura" value={measure(resort.report?.observation?.temperature ?? resort.weather?.temperature, '°C')} />
         </dl>
         <div className="card-footer">
             {resort.report?.closedSeason ? <span>Esquí alpí tancat · Temporada {resort.report.closedSeason}</span>
-                : resort.report ? <span>{resort.report.sourceName ?? 'Part oficial'} · <time dateTime={resort.report.asOf}>{formatTime(resort.report.asOf)}</time></span> : resort.weather && <span>{resort.weatherStale ? 'Previsió antiga' : 'Previsió'} · <time dateTime={resort.weather.asOf}>{formatTime(resort.weather.asOf)}</time></span>}
+                : resort.report ? <span>{resort.report.sourceName ?? 'Part oficial'} · {resort.report.retrieved && 'Consultat el '}<time dateTime={resort.report.asOf}>{formatTime(resort.report.asOf)}</time></span> : resort.weather && <span>{resort.weatherStale ? 'Previsió antiga' : 'Previsió'} · <time dateTime={resort.weather.asOf}>{formatTime(resort.weather.asOf)}</time></span>}
         </div>
     </article>
 }
@@ -100,7 +112,12 @@ function normalized(input: string) {
 function sortValue(resort: Resort, order: SortOrder) {
     switch (order) {
         case 'snow': return resort.report?.snowMax ?? resort.report?.snowMin ?? estimatedDepth(resort)
-        case 'trails': return resort.report?.trailsOpen
+        case 'trails': {
+            const report = resort.report
+            if (report?.trailPercent != null) return report.trailPercent
+            if (report?.skiableKmTotal && report.skiableKmOpen != null) return 100 * report.skiableKmOpen / report.skiableKmTotal
+            return report?.status === 'closed' ? 0 : null
+        }
         case 'temperature': return resort.report?.observation?.temperature ?? resort.weather?.temperature
     }
 }
@@ -112,12 +129,10 @@ function Dashboard({ state, zone, onZone, onRetry }: {
     const [order, setOrder] = useState<SortOrder>('name')
     const [filter, setFilter] = useState<Filter>('all')
     const needle = normalized(query)
-    const preview = zone.id !== 'catalunya'
-    const resorts = !preview && state.status === 'ready' ? state.resorts : []
-    const names = zone.names.filter(name => normalized(name).includes(needle)).sort((a, b) => a.localeCompare(b, 'ca'))
+    const resorts = state.status === 'ready' ? state.resorts : []
     const visible = resorts.filter(resort => {
         if (!normalized(`${resort.name} ${resort.region}`).includes(needle)) return false
-        if (filter === 'skiing') return (resort.report?.trailsOpen ?? 0) > 0 && resort.report?.status !== 'closed'
+        if (filter === 'skiing') return resort.report?.status === 'open' || resort.report?.status === 'partial'
         return true
     }).sort((a, b) => {
         const first = sortValue(a, order)
@@ -127,8 +142,8 @@ function Dashboard({ state, zone, onZone, onRetry }: {
         if (first == null && second != null) return 1
         return a.name.localeCompare(b.name, 'ca')
     })
-    const count = preview ? names.length : visible.length
-    const total = preview ? zone.names.length : resorts.length
+    const count = visible.length
+    const total = resorts.length
     const options = zones.filter(item => item.range === zone.range)
     function changeZone(next: Zone) {
         setQuery('')
@@ -156,32 +171,27 @@ function Dashboard({ state, zone, onZone, onRetry }: {
                 <ChevronDown size={17} aria-hidden="true" />
             </label>
             <label className="search"><Search size={19} aria-hidden="true" /><span className="sr-only">Cerca dins de la zona</span>
-                <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={preview ? 'Cerca una estació' : 'Estació o comarca'} />
+                <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Estació o regió" />
             </label>
         </div>
-        {preview ? <p className="preview-notice">El part de neu i la previsió encara no estan disponibles en aquesta zona.</p>
-            : <div className="toolbar">
-                <div className="filters" role="group" aria-label="Filtra les estacions">
-                    {filters.map(({ value, label }) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
-                </div>
-                <label className="sort">Ordena per <span>
-                    <select value={order} onChange={event => setOrder(event.target.value as SortOrder)}>
-                        {Object.entries(sortOptions).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-                    </select>
-                    <ChevronDown size={16} aria-hidden="true" />
-                </span></label>
-            </div>}
+        <div className="toolbar">
+            <div className="filters" role="group" aria-label="Filtra les estacions">
+                {filters.map(({ value, label }) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
+            </div>
+            <label className="sort">Ordena per <span>
+                <select value={order} onChange={event => setOrder(event.target.value as SortOrder)}>
+                    {Object.entries(sortOptions).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+                </select>
+                <ChevronDown size={16} aria-hidden="true" />
+            </span></label>
+        </div>
         {resorts.length > 0 && resorts.every(resort => !resort.weather) && <p className="notice">La previsió meteorològica no està disponible en aquest moment.</p>}
-        {!preview && state.status === 'loading' ? <div className="message" role="status">Carregant les estacions…</div>
-            : !preview && state.status === 'error' ? <div className="message" role="alert">
+        {state.status === 'loading' ? <div className="message" role="status">Carregant les estacions…</div>
+            : state.status === 'error' ? <div className="message" role="alert">
                 <h2>No s’han pogut carregar les dades</h2><button type="button" onClick={onRetry}>Torna-ho a provar</button>
             </div>
             : count > 0 ? <div className="resort-grid">
-                {preview ? names.map(name => <article className="resort-card preview-card" key={name}>
-                    <span className="preview-icon"><MountainSnow size={24} aria-hidden="true" /></span>
-                    <div><h3>{name}</h3><p>{zone.label} · {zone.range}{zone.id === 'navarra' && ' · Esquí nòrdic'}</p></div>
-                    <span className="preview-state">En preparació</span>
-                </article>) : visible.map(resort => <ResortCard resort={resort} key={resort.slug} />)}
+                {visible.map(resort => <ResortCard resort={resort} key={resort.slug} />)}
             </div> : <div className="message">
                 <h3>No s’ha trobat cap estació</h3>
                 <button type="button" onClick={() => { setQuery(''); setFilter('all') }}>Mostra totes les estacions</button>
@@ -221,8 +231,9 @@ function SkiPanel({ resort }: { resort: Resort }) {
     return <section className="panel ski-panel" aria-labelledby="report-title">
         <div className="panel-heading">
             <h2 id="report-title">Part d’esquí</h2>
-            {report?.status && <Status report={report} />}
+            {report && <Status report={report} />}
         </div>
+        {report?.scope && <p className="report-scope">{report.scope}</p>}
         {report?.closedSeason && <p className="season-note">Esquí alpí tancat tota la temporada {report.closedSeason}.</p>}
         {estimate != null && weather ? <>
             <dl className="snow-band">
@@ -232,18 +243,24 @@ function SkiPanel({ resort }: { resort: Resort }) {
             <p className="source">Estimació d’Open-Meteo sobre el terreny · {formatTime(weather.asOf)}</p>
         </> : report && !report.closedSeason && <dl className="snow-band">
             <Metric icon={Snowflake} label="Gruix de neu" value={snowDepth(report)} />
-            <Metric icon={Layers} label="Qualitat" value={report.quality || '—'} />
+            {report.quality && <Metric icon={Layers} label="Qualitat" value={report.quality} />}
         </dl>}
         {report ? <>
             <dl className="openings">
-                <Opening label="Pistes obertes" icon={MountainSnow} open={report.trailsOpen} total={report.trailsTotal} percent={report.trailPercent} />
+                <Opening label={resort.zone === 'navarra' ? 'Circuits oberts' : 'Pistes obertes'} icon={MountainSnow} open={report.trailsOpen} total={report.trailsTotal} percent={report.trailPercent} />
                 <Opening label="Km esquiables" icon={Route} open={report.skiableKmOpen} total={report.skiableKmTotal} unit="km" />
                 <Opening label="Remuntadors oberts" icon={CableCar} open={report.liftsOpen} total={report.liftsTotal} />
             </dl>
-            <p className="source"><a href={report.source || resort.website} target="_blank" rel="noopener noreferrer">{report.sourceName ?? 'Part oficial'}</a> · <time dateTime={report.asOf}>{formatTime(report.asOf)}</time></p>
+            <p className="source"><a href={report.source || resort.website} target="_blank" rel="noopener noreferrer">{report.sourceName ?? 'Part oficial'}</a> · {report.retrieved && 'Consultat el '}<time dateTime={report.asOf}>{formatTime(report.asOf)}</time></p>
         </> : <div className="missing-report">
-            <p>{oldReportDate ? `El darrer part publicat, del ${formatTime(oldReportDate)}, està desactualitzat.` : 'No s’ha pogut verificar l’obertura de pistes.'}</p>
-            <a href={resort.website} target="_blank" rel="noopener noreferrer">Consulta l’estat de les pistes <ExternalLink size={15} aria-hidden="true" /></a>
+            {!!resort.circuits?.length && <>
+                <h3>Circuits d’esquí nòrdic</h3>
+                <dl className="circuits">{resort.circuits.map(c => <div key={c.name}>
+                    <dt>{c.name}</dt><dd>{measure(c.km, 'km')}</dd>
+                </div>)}</dl>
+            </>}
+            <p>{oldReportDate ? `El darrer part publicat, del ${formatTime(oldReportDate)}, està desactualitzat.` : resort.slug === 'abodi' ? 'Obertura dels circuits sense confirmar.' : 'No s’ha pogut verificar l’obertura de pistes.'}</p>
+            <a href={resort.website} target="_blank" rel="noopener noreferrer">{resort.slug === 'abodi' ? 'Consulta els circuits d’Abodi' : 'Consulta l’estat de les pistes'} <ExternalLink size={15} aria-hidden="true" /></a>
         </div>}
     </section>
 }
@@ -287,7 +304,7 @@ function ResortDetail({ resort }: { resort: Resort }) {
     const [shareMessage, setShareMessage] = useState('')
     const shareUrl = new URL(`/estacions/${resort.slug}`, window.location.origin).href
     const shareText = `${resort.name} · Cota Neu`
-    const directionsUrl = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `Estació d’esquí ${resort.name}, Catalunya` })}`
+    const directionsUrl = `https://www.google.com/maps/dir/?${new URLSearchParams({ api: '1', destination: `${resort.name} ski, ${resort.region}, ${zones.find(z => z.id === resort.zone)?.label}` })}`
 
     useEffect(() => {
         if (!actionsOpen) return
@@ -335,7 +352,7 @@ function ResortDetail({ resort }: { resort: Resort }) {
     return <div className="container detail">
         <header className="detail-cover">
             <div className="detail-topline">
-                <nav aria-label="Ubicació"><a href="/#estacions"><ArrowLeft size={17} aria-hidden="true" />Estacions</a></nav>
+                <nav aria-label="Ubicació"><a href={`/?zona=${resort.zone}#estacions`}><ArrowLeft size={17} aria-hidden="true" />Estacions</a></nav>
                 <div className="resort-actions" ref={actionsRef} onBlur={event => {
                     if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false)
                 }}>
@@ -350,7 +367,7 @@ function ResortDetail({ resort }: { resort: Resort }) {
             </div>
             <div className="detail-heading">
                 <div>
-                    <p><MapPin size={17} aria-hidden="true" />{resort.region}</p>
+                    <p><MapPin size={17} aria-hidden="true" />{resort.region}{resort.zone === 'navarra' && ' · Esquí nòrdic'}</p>
                     <h1>{resort.name}</h1>
                 </div>
                 <div className="detail-actions">
@@ -372,17 +389,15 @@ function ResortDetail({ resort }: { resort: Resort }) {
             <SkiPanel resort={resort} />
             <WeatherPanel resort={resort} />
         </div>
-        <section className="panel" aria-labelledby="camera-title">
+        {resort.webcams.length > 0 && <section className="panel" aria-labelledby="camera-title">
             <h2 id="camera-title">Webcams</h2>
-            {resort.webcams.length ? <>
-                <ul className="cameras">{resort.webcams.map(camera => (
-                    <WebcamCard key={`${camera.url}|${camera.name}|${camera.previewUrl ?? ''}`} camera={camera} />
-                ))}</ul>
-                {resort.webcams.some(camera => camera.previewUrl) && <p className="source camera-source">
-                    Imatges de <a href="https://dadesobertes.fgc.cat/explore/assets/webcams-actives-tim/">FGC Dades Obertes</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
-                </p>}
-            </> : <p>Sense webcams verificades a Cota Neu. Consulta el web oficial de l’estació.</p>}
-        </section>
+            <ul className="cameras">{resort.webcams.map(camera => (
+                <WebcamCard key={`${camera.url}|${camera.name}|${camera.previewUrl ?? ''}`} camera={camera} />
+            ))}</ul>
+            {resort.webcams.some(camera => camera.previewUrl) && <p className="source camera-source">
+                Imatges de <a href="https://dadesobertes.fgc.cat/explore/assets/webcams-actives-tim/">FGC Dades Obertes</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+            </p>}
+        </section>}
     </div>
 }
 
@@ -392,19 +407,19 @@ export default function App() {
     const slug = /^\/estacions\/([a-z0-9-]+)\/?$/.exec(path)?.[1]
     const [state, setState] = useState<LoadState>({ status: 'loading' })
     const [zone, setZone] = useState(initialZone)
-    const preview = path === '/' && zone.id !== 'catalunya'
+    const activeZone = state.status === 'ready' ? state.resorts[0]?.zone ?? zone.id : zone.id
     const [attempt, setAttempt] = useState(0)
 
     useEffect(() => {
-        if (preview || (!slug && path !== '/' && !isMap)) return
+        if (!slug && path !== '/' && !isMap) return
         const controller = new AbortController()
-        fetchResorts(slug, controller.signal).then(resorts => {
+        fetchResorts(slug, zone.id, controller.signal).then(resorts => {
             if (!controller.signal.aborted) setState(resorts ? { status: 'ready', resorts } : { status: 'not-found' })
         }).catch(() => {
             if (!controller.signal.aborted) setState({ status: 'error' })
         })
         return () => controller.abort()
-    }, [path, slug, isMap, attempt, preview])
+    }, [path, slug, isMap, attempt, zone.id])
 
     useEffect(() => {
         if (slug && state.status === 'ready') document.title = `${state.resorts[0].name} · Cota Neu`
@@ -423,8 +438,8 @@ export default function App() {
         <header className="site-header"><div className="container site-nav">
             <Brand />
             <nav aria-label="Principal">
-                <a href="/#estacions" aria-current={path === '/' ? 'page' : undefined}>Estacions</a>
-                <a href="/mapa" aria-current={isMap ? 'page' : undefined}>Mapa</a>
+                <a href={`/?zona=${activeZone}#estacions`} aria-current={path === '/' ? 'page' : undefined}>Estacions</a>
+                <a href={`/mapa?zona=${activeZone}`} aria-current={isMap ? 'page' : undefined}>Mapa</a>
             </nav>
         </div></header>
         <main>
@@ -445,7 +460,7 @@ export default function App() {
         <footer className="site-footer"><div className="container footer-inner">
             <Brand />
             <div>
-                <p>Parts dels webs oficials de les estacions i de <a href="https://esqui.aralleida.cat/">Neu de Lleida</a>.</p>
+                <p>Parts dels webs oficials, Lumiplan, InfoSnow, Suïssa Turisme, ATUDEM i <a href="https://esqui.aralleida.cat/">Neu de Lleida</a>. Fonts complementàries d’Esquiades, OnTheSnow i Skiresort. Cada fitxa enllaça el part utilitzat.</p>
                 <p>Previsions i estimacions d’<a href="https://open-meteo.com/">Open-Meteo</a> i dades de pistes i webcams d’<a href="https://dadesobertes.fgc.cat/">FGC</a>, adaptades sota <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
             </div>
         </div></footer>

@@ -1,9 +1,8 @@
+import { zones } from './zones'
 import { useEffect, useRef } from 'react'
 import { control, divIcon, map, marker, tileLayer } from 'leaflet'
 import type { Resort } from './resorts'
 import 'leaflet/dist/leaflet.css'
-
-const cataloniaBounds: [[number, number], [number, number]] = [[40.5, 0.15], [42.9, 3.35]]
 
 export default function MapPage({ resorts }: { resorts: Resort[] }) {
   const mapElement = useRef<HTMLDivElement>(null)
@@ -17,7 +16,7 @@ export default function MapPage({ resorts }: { resorts: Resort[] }) {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     }).addTo(instance)
-    instance.fitBounds(cataloniaBounds, { padding: [20, 20] })
+    instance.fitBounds(resorts.map(r => [r.latitude, r.longitude] as [number, number]), { padding: [32, 32], maxZoom: 12 })
 
     const icon = divIcon({ className: 'station-pin', iconSize: [32, 32], iconAnchor: [16, 16] })
     for (const resort of resorts) {
@@ -42,19 +41,20 @@ export default function MapPage({ resorts }: { resorts: Resort[] }) {
     return () => { instance.remove() }
   }, [resorts])
 
+  const zone = zones.find(z => z.id === resorts[0]?.zone)
   const sorted = [...resorts].sort((a, b) => a.name.localeCompare(b.name, 'ca'))
 
   return <section className="container map-page" aria-labelledby="map-title">
     <div className="map-heading">
       <div>
-        <p className="map-eyebrow">Explora Catalunya</p>
+        <p className="map-eyebrow">{zone?.range} · {zone?.label}</p>
         <h1 id="map-title">Mapa d’estacions</h1>
         <p>Selecciona un marcador per consultar la fitxa de l’estació.</p>
       </div>
-      <span className="map-count">{resorts.length} estacions</span>
+      <span className="map-count">{resorts.length} {resorts.length === 1 ? 'estació' : 'estacions'}</span>
     </div>
     <div className="map-layout">
-      <div ref={mapElement} className="map-canvas" role="region" aria-label="Mapa interactiu de les estacions d’esquí de Catalunya" />
+      <div ref={mapElement} className="map-canvas" role="region" aria-label={`Mapa interactiu d’estacions · ${zone?.label}`} />
       <aside className="map-sidebar" aria-labelledby="map-stations-title">
         <h2 id="map-stations-title">Estacions</h2>
         <ul className="map-stations">{sorted.map(resort => <li key={resort.slug}>

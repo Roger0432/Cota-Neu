@@ -1,5 +1,5 @@
 import { summary, type SkiReport } from './reports.js'
-import { resorts } from './catalog.js'
+import { resorts, type Resort } from './catalog.js'
 
 export interface WeatherDay {
   date: string
@@ -52,23 +52,24 @@ async function getJson(url: string | URL): Promise<unknown> {
   return response.json()
 }
 
-export async function fetchWeather(): Promise<ByResort<Weather>> {
+export async function fetchWeather(group: Resort[]): Promise<ByResort<Weather>> {
   const url = new URL('https://api.open-meteo.com/v1/forecast')
   url.search = new URLSearchParams({
-    latitude: resorts.map(({ latitude }) => latitude).join(','),
-    longitude: resorts.map(({ longitude }) => longitude).join(','),
+    latitude: group.map(({ latitude }) => latitude).join(','),
+    longitude: group.map(({ longitude }) => longitude).join(','),
     current: 'temperature_2m,wind_speed_10m,weather_code,snow_depth',
     daily: 'temperature_2m_min,temperature_2m_max,wind_speed_10m_max,snowfall_sum,weather_code',
     forecast_days: '5',
     timezone: 'Europe/Madrid',
     timeformat: 'unixtime',
   }).toString()
-  const results = array(await getJson(url))
-  if (results.length !== resorts.length) throw new Error('Unexpected Open-Meteo location count')
+  const payload = await getJson(url)
+  const results = Array.isArray(payload) ? payload : [payload]
+  if (results.length !== group.length) throw new Error('Unexpected Open-Meteo location count')
 
   const dateFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' })
   const forecasts: ByResort<Weather> = {}
-  for (const [index, resort] of resorts.entries()) {
+  for (const [index, resort] of group.entries()) {
     const row = object(results[index])
     const current = object(row.current)
     const daily = object(row.daily)
