@@ -22,7 +22,9 @@ export interface Resort {
   latitude: number
   longitude: number
   website: string
-  trailMapFormat: 'pdf' | 'jpg' | null
+  trailMapProvider?: string
+  mapSectors?: { id: string; name: string }[]
+  trailMapFormat: 'pdf' | 'jpg' | 'png' | 'webp' | null
   weather: {
     snowDepthCm: number | null
     asOf: string
@@ -32,6 +34,7 @@ export interface Resort {
     code: number | null
     days: WeatherDay[]
   } | null
+  liveCounter?: boolean
   weatherStale: boolean
   report: {
     source: string
@@ -58,7 +61,7 @@ export interface Resort {
   webcams: Webcam[]
 }
 
-const origin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '')
+export const origin = (import.meta.env.VITE_API_ORIGIN ?? '').replace(/\/$/, '')
 
 export function trailMapUrl(slug: string) {
   return `${origin}/api/resorts/${encodeURIComponent(slug)}/trail-map`
@@ -66,7 +69,7 @@ export function trailMapUrl(slug: string) {
 
 export async function fetchResorts(slug: string | undefined, zone: string, signal: AbortSignal): Promise<Resort[] | null> {
   // Reuse a recently loaded list when opening a station or returning to the map.
-  const key = 'cota-neu:v3:' + zone + ':' + origin
+  const key = 'cota-neu:v4:' + zone + ':' + origin
   try {
     const cached = JSON.parse(sessionStorage.getItem(key) ?? 'null')
     if (cached?.expires > Date.now()) {

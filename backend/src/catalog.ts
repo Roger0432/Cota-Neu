@@ -23,7 +23,7 @@ export const resorts: Resort[] = [
   { zone: 'catalunya', slug: 'port-aine', name: 'Port Ainé', region: 'Pallars Sobirà', latitude: 42.428325, longitude: 1.211841, website: 'https://pirineu365.cat/portaine/en-directe/infoneu/', fgcId: 19 },
   { zone: 'catalunya', slug: 'vallter', name: 'Vallter', region: 'Ripollès', latitude: 42.427676, longitude: 2.265226, website: 'https://pirineu365.cat/vallter/en-directe/infoneu/', fgcId: 17 },
   { zone: 'catalunya', slug: 'vall-de-nuria', name: 'Vall de Núria', region: 'Ripollès', latitude: 42.397721, longitude: 2.158710, website: 'https://pirineu365.cat/valldenuria/en-directe/infoneu/', fgcId: 16 },
-  { zone: 'catalunya', slug: 'port-del-comte', name: 'Port del Comte', region: 'Solsonès', latitude: 42.173, longitude: 1.534, website: 'https://portdelcomte.net/pistes/' },
+  { zone: 'catalunya', slug: 'port-del-comte', snowId: 1651, name: 'Port del Comte', region: 'Solsonès', latitude: 42.173, longitude: 1.534, website: 'https://portdelcomte.net/pistes/' },
   { zone: 'catalunya', slug: 'tavascan', name: 'Tavascan', region: 'Pallars Sobirà', latitude: 42.657, longitude: 1.219, website: 'https://www.tavascan365.com/estacio-de-muntanya-de-tavascan/butlleti-informatiu/' },
   { slug: 'grandvalira', name: 'Grandvalira', zone: 'andorra', region: 'Canillo i Encamp', latitude: 42.561, longitude: 1.668, website: 'https://www.grandvalira.com/ca/estacio/estat-de-pistes', snowId: 1547 },
   { slug: 'ordino-arcalis', name: 'Ordino Arcalís', zone: 'andorra', region: 'Ordino', latitude: 42.631, longitude: 1.485, website: 'https://www.ordinoarcalis.com/ca/estacio/estat-de-pistes', snowId: 1548 },

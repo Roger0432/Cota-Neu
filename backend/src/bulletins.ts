@@ -36,8 +36,12 @@ export function namedDate(date = '') {
 
 function aragon(r: Resort, t: string) {
   if (['astun', 'candanchu'].includes(r.slug)) {
-    const date = reportTime(t.match(/(?:para el|Parte de nieve del) \d+\/\d+\/\d+/i)?.[0] ?? '')
-    const info = t.split(r.name.toUpperCase() + ' Espesor min/max (en cm) ')[1]?.split('Km. esquiables ')
+    const forecast = t.match(/(?:para el|Parte de nieve del) \d+\/\d+\/\d+/i)
+    const issue = t.match(/Astún-Candanchú \p{L}+, (\d+) (\p{L}+) (\d+:\d+)/u)
+    if (!forecast && !issue) throw new Error('Missing issue date')
+    const date = forecast ? reportTime(forecast[0]) : namedDate([issue![1], issue![2], new Date().getFullYear(), issue![3]].join(' '))
+    const segment = t.split(r.name.toUpperCase() + ' ').find(part => /^(Temperatura|Espesor)/.test(part))
+    const info = segment?.split('Espesor min/max (en cm) ')[1]?.split('Km. esquiables ')
     const numbers = t.split('Instalaciones y más ' + r.name + ' ')[1]?.match(/^Pistas (\d+) Ver más información Remontes (\d+)/)
     if (!info || !numbers) throw new Error('Missing sector')
     return summary(date, r.website, { ...depths(...pair(info[0])), skiableKmOpen: amount(info[1]),

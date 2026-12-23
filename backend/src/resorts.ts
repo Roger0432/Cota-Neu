@@ -1,7 +1,8 @@
-import { fetchCircuits, fetchEuropeanReport } from './europe.js'
+import { resortCameras } from './cameras.js'
+import { fetchCircuits, fetchEuropeanReport, preferDayReport } from './europe.js'
 import { resorts } from './catalog.js'
 import { SourceCache } from './snapshots.js'
-import { getTrailMap } from './trail-maps.js'
+import { getTrailMap, mapSectors } from './trail-maps.js'
 import { fetchFgcReports, fetchWeather, fetchWebcams } from './sources.js'
 import { fetchLleida, fetchReport } from './scraper.js'
 import { currentReport } from './reports.js'
@@ -49,13 +50,16 @@ export async function listResorts(slug?: string, zone = 'catalunya') {
     const current = currentReport(latest, now)
     return {
       ...resort,
+      liveCounter: !!(preferDayReport(resort, now) && current && ['Lumiplan', 'Suïssa Turisme', 'Part oficial'].includes(current.sourceName)),
       circuits: circuits[index]?.data,
+      trailMapProvider: getTrailMap(resort.slug)?.provider,
+      mapSectors: mapSectors(resort.slug),
       trailMapFormat: getTrailMap(resort.slug)?.extension ?? null,
       weather: forecast,
       weatherStale: forecast !== null && now - Date.parse(forecast.asOf) > 2 * 60 * minute,
       report: current,
       oldReportDate: !current && latest ? latest.asOf : null,
-      webcams: webcamSnapshot?.data[resort.slug] ?? [],
+      webcams: webcamSnapshot?.data[resort.slug] ?? resortCameras(resort.slug, resort.name),
     }
   })
 }

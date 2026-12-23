@@ -1,7 +1,10 @@
+import ZonePicker from './ZonePicker'
+import Comparison, { CompareButton, ComparisonBar, ComparisonContext, useComparison } from './Comparison'
+import StationSearch from './StationSearch'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
-    ArrowLeft, CableCar, Camera, ChevronDown, Layers, Route, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
-    Download, ExternalLink, MapPin, MoreHorizontal, MountainSnow, Navigation, Search, Share2, Snowflake, Sun, Thermometer, Wind,
+    ArrowLeft, CableCar, Camera, ChevronDown, Columns3, Layers, Route, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
+    Download, ExternalLink, MapPin, MoreHorizontal, MountainSnow, Navigation, List, Map as MapIcon, ArrowUpDown, Share2, Snowflake, Sun, Thermometer, Wind,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { initialZone, selectZone, zones, type Zone } from './zones'
@@ -12,7 +15,7 @@ import './styles.css'
 const MapPage = lazy(() => import('./MapPage'))
 
 type SortOrder = 'name' | 'snow' | 'trails' | 'temperature'
-type Filter = 'all' | 'skiing'
+type Filter = 'all' | 'skiing' | 'closed'
 
 type LoadState = { status: 'loading' | 'error' | 'not-found' } | { status: 'ready'; resorts: Resort[] }
 
@@ -22,11 +25,6 @@ const sortOptions: Record<SortOrder, string> = {
     trails: '% d’obertura',
     temperature: 'Temperatura',
 }
-
-const filters: { value: Filter; label: string }[] = [
-    { value: 'all', label: 'Totes' },
-    { value: 'skiing', label: 'Amb pistes obertes' },
-]
 
 function statusLabel(status: NonNullable<Resort['report']>['status'] | undefined) {
     switch (status) {
@@ -87,9 +85,10 @@ function ResortCard({ resort }: { resort: Resort }) {
                 <h3><a href={`/estacions/${resort.slug}`}>{resort.name}</a></h3>
                 <p><MapPin size={14} aria-hidden="true" />{resort.region}{resort.zone === 'navarra' && ' · Esquí nòrdic'}</p>
             </div>
+            <CompareButton resort={resort}/>
         </div>
         <div className="card-status">
-            <Status report={resort.report} />
+            {resort.liveCounter ? <span className="status">Recompte fora d’horari</span> : <Status report={resort.report} />}
             {resort.weather && <span className="card-weather"><WeatherIcon code={resort.weather.code} /></span>}
         </div>
         {resort.report?.scope && <p className="report-scope">{resort.report.scope}</p>}
@@ -103,10 +102,6 @@ function ResortCard({ resort }: { resort: Resort }) {
                 : resort.report ? <span>{resort.report.sourceName ?? 'Part oficial'} · {resort.report.retrieved && 'Consultat el '}<time dateTime={resort.report.asOf}>{formatTime(resort.report.asOf)}</time></span> : resort.weather && <span>{resort.weatherStale ? 'Previsió antiga' : 'Previsió'} · <time dateTime={resort.weather.asOf}>{formatTime(resort.weather.asOf)}</time></span>}
         </div>
     </article>
-}
-
-function normalized(input: string) {
-    return input.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 }
 
 function sortValue(resort: Resort, order: SortOrder) {
@@ -125,13 +120,11 @@ function sortValue(resort: Resort, order: SortOrder) {
 function Dashboard({ state, zone, onZone, onRetry }: {
     state: LoadState; zone: Zone; onZone: (zone: Zone) => void; onRetry: () => void
 }) {
-    const [query, setQuery] = useState('')
     const [order, setOrder] = useState<SortOrder>('name')
     const [filter, setFilter] = useState<Filter>('all')
-    const needle = normalized(query)
     const resorts = state.status === 'ready' ? state.resorts : []
     const visible = resorts.filter(resort => {
-        if (!normalized(`${resort.name} ${resort.region}`).includes(needle)) return false
+        if (filter === 'closed') return resort.report?.status === 'closed' || (!resort.report?.status && (resort.report?.trailsOpen === 0 || resort.report?.skiableKmOpen === 0))
         if (filter === 'skiing') return resort.report?.status === 'open' || resort.report?.status === 'partial'
         return true
     }).sort((a, b) => {
@@ -144,46 +137,23 @@ function Dashboard({ state, zone, onZone, onRetry }: {
     })
     const count = visible.length
     const total = resorts.length
-    const options = zones.filter(item => item.range === zone.range)
-    function changeZone(next: Zone) {
-        setQuery('')
-        setFilter('all')
-        onZone(next)
-    }
-
     return <section id="estacions" className="container stations" aria-labelledby="station-heading">
         <div className="section-heading">
-            <h1 id="station-heading">Estacions d’esquí</h1>
+            <h1 id="station-heading">{zone.range} <span>· {zone.label}</span></h1>
             <p aria-live="polite">{total > 0 && `${count} de ${total} ${total === 1 ? 'estació' : 'estacions'}`}</p>
         </div>
-        <div className="zone-toolbar">
-            <div className="range-switch" role="group" aria-label="Serralada">
-                {(['Pirineus', 'Alps'] as const).map(range => <button key={range} type="button" aria-pressed={zone.range === range}
-                    onClick={() => { if (range !== zone.range) changeZone(zones.find(item => item.range === range)!) }}>
-                    {range}
-                </button>)}
-            </div>
-            <label className="zone-select">
-                <MapPin size={18} aria-hidden="true" /><span className="sr-only">Zona</span>
-                <select value={zone.id} onChange={event => changeZone(options[event.target.selectedIndex])}>
-                    {options.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+        <div className="controls" role="group" aria-label="Filtra i ordena les estacions">
+            <ZonePicker zone={zone} onZone={onZone} />
+            <label><span>{filter === 'all' ? 'Totes' : filter === 'skiing' ? 'Obertes' : 'Sense pistes'}</span><ChevronDown size={14}/>
+                <select aria-label="Estat de les pistes" value={filter} onChange={e => setFilter(e.target.value as Filter)}>
+                    <option value="all">Totes</option><option value="skiing">Amb pistes obertes</option><option value="closed">Sense pistes obertes</option>
                 </select>
-                <ChevronDown size={17} aria-hidden="true" />
             </label>
-            <label className="search"><Search size={19} aria-hidden="true" /><span className="sr-only">Cerca dins de la zona</span>
-                <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Estació o regió" />
-            </label>
-        </div>
-        <div className="toolbar">
-            <div className="filters" role="group" aria-label="Filtra les estacions">
-                {filters.map(({ value, label }) => <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
-            </div>
-            <label className="sort">Ordena per <span>
-                <select value={order} onChange={event => setOrder(event.target.value as SortOrder)}>
-                    {Object.entries(sortOptions).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+            <label><ArrowUpDown size={16}/><span>{{ name: 'Nom', snow: 'Gruix', trails: 'Obertura', temperature: 'Temp.' }[order]}</span>
+                <select aria-label="Ordena per" value={order} onChange={e => setOrder(e.target.value as SortOrder)}>
+                    {Object.entries(sortOptions).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
-                <ChevronDown size={16} aria-hidden="true" />
-            </span></label>
+            </label>
         </div>
         {resorts.length > 0 && resorts.every(resort => !resort.weather) && <p className="notice">La previsió meteorològica no està disponible en aquest moment.</p>}
         {state.status === 'loading' ? <div className="message" role="status">Carregant les estacions…</div>
@@ -194,7 +164,7 @@ function Dashboard({ state, zone, onZone, onRetry }: {
                 {visible.map(resort => <ResortCard resort={resort} key={resort.slug} />)}
             </div> : <div className="message">
                 <h3>No s’ha trobat cap estació</h3>
-                <button type="button" onClick={() => { setQuery(''); setFilter('all') }}>Mostra totes les estacions</button>
+                <button type="button" onClick={() => { setFilter('all') }}>Mostra totes les estacions</button>
             </div>}
     </section>
 }
@@ -203,13 +173,13 @@ function WebcamCard({ camera }: { camera: Webcam }) {
     const [imageFailed, setImageFailed] = useState(false)
 
     return <li>
-        <a className="camera-card" href={camera.url}>
-            <div className="camera-preview">
+        <a className="camera-card" href={camera.url} target="_blank" rel="noopener noreferrer">
+            {camera.previewUrl && <div className="camera-preview">
                 {camera.previewUrl && !imageFailed
                     ? <img src={camera.previewUrl} alt="" loading="lazy" decoding="async" onError={() => setImageFailed(true)} />
                     : <span className="camera-placeholder"><Camera size={24} aria-hidden="true" />Previsualització no disponible</span>}
-            </div>
-            <span className="camera-name">{camera.name}<ExternalLink size={15} aria-hidden="true" /></span>
+            </div>}
+            <span className="camera-name"><Camera size={18}/>{camera.name}<ExternalLink size={15} aria-hidden="true" /></span>
         </a>
     </li>
 }
@@ -231,14 +201,15 @@ function SkiPanel({ resort }: { resort: Resort }) {
     return <section className="panel ski-panel" aria-labelledby="report-title">
         <div className="panel-heading">
             <h2 id="report-title">Part d’esquí</h2>
-            {report && <Status report={report} />}
+            {report && !resort.liveCounter && <Status report={report} />}
         </div>
+        {resort.liveCounter && <p className="season-note">Recompte en directe fora de l’horari habitual. Les xifres poden diferir de les de la jornada.</p>}
         {report?.scope && <p className="report-scope">{report.scope}</p>}
         {report?.closedSeason && <p className="season-note">Esquí alpí tancat tota la temporada {report.closedSeason}.</p>}
         {estimate != null && weather ? <>
             <dl className="snow-band">
                 <Metric icon={Snowflake} label="Gruix estimat" value={measure(estimate, 'cm')} />
-                <Metric icon={MountainSnow} label="Cota del model" value={measure(weather.elevation, 'm')} />
+                {report?.quality && <Metric icon={Layers} label="Qualitat" value={report.quality} />}
             </dl>
             <p className="source">Estimació d’Open-Meteo sobre el terreny · {formatTime(weather.asOf)}</p>
         </> : report && !report.closedSeason && <dl className="snow-band">
@@ -353,6 +324,7 @@ function ResortDetail({ resort }: { resort: Resort }) {
         <header className="detail-cover">
             <div className="detail-topline">
                 <nav aria-label="Ubicació"><a href={`/?zona=${resort.zone}#estacions`}><ArrowLeft size={17} aria-hidden="true" />Estacions</a></nav>
+                <CompareButton resort={resort} detail/>
                 <div className="resort-actions" ref={actionsRef} onBlur={event => {
                     if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false)
                 }}>
@@ -371,8 +343,11 @@ function ResortDetail({ resort }: { resort: Resort }) {
                     <h1>{resort.name}</h1>
                 </div>
                 <div className="detail-actions">
-                    {resort.trailMapFormat && <a className="external" href={trailMapUrl(resort.slug)}>
-                        <Download size={17} aria-hidden="true" /> Plànol
+                    {resort.mapSectors ? <details className="sector-maps">
+                        <summary className="external"><Download size={17}/> Plànols</summary>
+                        {resort.mapSectors.map(s => <a key={s.id} className="external" href={trailMapUrl(resort.slug) + '?sector=' + s.id}>{s.name}</a>)}
+                    </details> : resort.trailMapFormat && <a className="external" href={trailMapUrl(resort.slug)}>
+                        <Download size={17} aria-hidden="true" /> Plànol{resort.trailMapProvider && " · " + resort.trailMapProvider}
                     </a>}
                     <a className="external map-link" href={resort.website} target="_blank" rel="noopener noreferrer"><ExternalLink size={17} aria-hidden="true" /> Web oficial</a>
                 </div>
@@ -404,6 +379,8 @@ function ResortDetail({ resort }: { resort: Resort }) {
 export default function App() {
     const path = window.location.pathname
     const isMap = path === '/mapa' || path === '/mapa/'
+    const comparing = path === '/comparador' || path === '/comparador/'
+    const comparison = useComparison(comparing)
     const slug = /^\/estacions\/([a-z0-9-]+)\/?$/.exec(path)?.[1]
     const [state, setState] = useState<LoadState>({ status: 'loading' })
     const [zone, setZone] = useState(initialZone)
@@ -424,7 +401,8 @@ export default function App() {
     useEffect(() => {
         if (slug && state.status === 'ready') document.title = `${state.resorts[0].name} · Cota Neu`
         else if (isMap) document.title = 'Mapa d’estacions · Cota Neu'
-    }, [slug, isMap, state])
+        else if (comparing) document.title = 'Comparador · Cota Neu'
+    }, [slug, isMap, comparing, state])
 
     useEffect(() => {
         if (path === '/' && window.location.hash === '#estacions') {
@@ -432,23 +410,29 @@ export default function App() {
         }
     }, [path])
 
-    const notFound = (!slug && path !== '/' && !isMap) || state.status === 'not-found'
+    function changeZone(next: Zone) {
+        selectZone(next)
+        setZone(next)
+        setState({ status: 'loading' })
+    }
 
-    return <>
+    const notFound = (!slug && path !== '/' && !isMap && !comparing) || state.status === 'not-found'
+
+    return <ComparisonContext.Provider value={comparison}>
         <header className="site-header"><div className="container site-nav">
             <Brand />
+            <StationSearch />
             <nav aria-label="Principal">
-                <a href={`/?zona=${activeZone}#estacions`} aria-current={path === '/' ? 'page' : undefined}>Estacions</a>
-                <a href={`/mapa?zona=${activeZone}`} aria-current={isMap ? 'page' : undefined}>Mapa</a>
+                <a href={`/?zona=${activeZone}#estacions`} aria-current={path === '/' ? 'page' : undefined} aria-label="Estacions"><List size={21}/><span>Estacions</span></a>
+                <a href={`/mapa?zona=${activeZone}`} aria-current={isMap ? 'page' : undefined} aria-label="Mapa"><MapIcon size={20}/><span>Mapa</span></a>
+                <a href={comparison.href} aria-current={comparing ? 'page' : undefined} aria-label="Comparador"><Columns3 size={20}/><span>Comparador</span></a>
             </nav>
         </div></header>
         <main>
+            {isMap && <div className="container map-selector"><h1>Mapa d’estacions</h1><ZonePicker zone={zone} onZone={changeZone} /></div>}
             {notFound ? <div className="container message"><h1>Pàgina no trobada</h1><a href="/">Torna a l’inici</a></div>
-                : path === '/' ? <Dashboard state={state} zone={zone} onZone={next => {
-                    selectZone(next)
-                    setZone(next)
-                    setState({ status: 'loading' })
-                }} onRetry={() => { setState({ status: 'loading' }); setAttempt(value => value + 1) }} />
+                : comparing ? <Comparison />
+                : path === '/' ? <Dashboard state={state} zone={zone} onZone={changeZone} onRetry={() => { setState({ status: 'loading' }); setAttempt(value => value + 1) }} />
                 : state.status === 'loading' ? <div className="container message" role="status">{slug ? 'Carregant la fitxa…' : 'Carregant les estacions…'}</div>
                     : state.status === 'error' ? <div className="container message" role="alert">
                         <h2>No s’han pogut carregar les dades</h2>
@@ -456,6 +440,7 @@ export default function App() {
                     </div>
                         : state.status === 'ready' && (slug ? <ResortDetail resort={state.resorts[0]} />
                             : <Suspense fallback={<div className="container message" role="status">Carregant el mapa…</div>}><MapPage resorts={state.resorts} /></Suspense>)}
+            {!comparing && !isMap && <ComparisonBar/>}
         </main>
         <footer className="site-footer"><div className="container footer-inner">
             <Brand />
@@ -464,5 +449,5 @@ export default function App() {
                 <p>Previsions i estimacions d’<a href="https://open-meteo.com/">Open-Meteo</a> i dades de pistes i webcams d’<a href="https://dadesobertes.fgc.cat/">FGC</a>, adaptades sota <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
             </div>
         </div></footer>
-    </>
+    </ComparisonContext.Provider>
 }

@@ -45,6 +45,16 @@ La consulta d’una fitxa només llegeix el part de l’estació seleccionada. E
 
 [Investigació inicial de fonts i condicions](docs/data-sources.md)
 
+## Cerca, plànols i webcams
+
+La cerca de la capçalera consulta `GET /api/stations` amb els noms, zones, comarques i identificadors de totes les estacions. No demana els parts. La llista i el mapa comparteixen el mateix selector.
+
+La ruta de descàrrega `/api/resorts/:slug/trail-map` serveix PDF, JPEG, PNG o WebP. A Larra-Belagua es pot afegir `?sector=la-contienda` o qualsevol identificador retornat a `mapSectors`. Els plànols poden correspondre a temporades anteriors o al conjunt del domini. A Ax 3 Domaines, Andermatt, Laax, Ischgl, Zell am See i Malbun la còpia prové d’OnTheSnow i queda identificada a la fitxa.
+
+Les webcams de l’ampliació obren la galeria de l’estació, d’un portal territorial o d’OnTheSnow. A Abodi es mostren càmeres properes del port de Larrau. La disponibilitat depèn del proveïdor.
+
+Entre les 16.30 i les 9.00, a les fonts que canvien els comptadors quan s’aturen les instal·lacions, es prioritza el part del dia d’OnTheSnow. Si només hi ha un recompte en directe, la fitxa ho indica.
+
 ## Desplegament a Vercel
 
 Crea dos projectes de Vercel des del mateix repositori.

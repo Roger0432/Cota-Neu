@@ -4,7 +4,9 @@ import { resorts } from './src/catalog.ts'
 import { parseBulletin } from './src/bulletins.ts'
 import { esquiades, nationalReports, renderedReport, skiResort } from './src/portals.ts'
 import { currentReport } from './src/reports.ts'
-import { parseCircuits } from './src/europe.ts'
+import { getTrailMap, mapSectors } from './src/trail-maps.ts'
+import { resortCameras } from './src/cameras.ts'
+import { preferDayReport, parseCircuits } from './src/europe.ts'
 import { zones } from '../frontend/src/zones.ts'
 
 const station = slug => resorts.find(r => r.slug === slug)
@@ -83,4 +85,30 @@ test('Undated live pages expire in an hour and Nordic circuits are independent o
   assert.equal(r.retrieved,true)
   assert.equal(currentReport(r, Date.parse(r.asOf)+3600001),null)
   assert.deepEqual(parseCircuits('<li>Zerrillar: 4,5 kiómetros.</li><li>Koixta: 16 kilómetros.</li>'),[{name:'Zerrillar',km:4.5},{name:'Koixta',km:16}])
+})
+
+test('Every resort has a map and the expansion links to camera galleries', () => {
+  for (const r of resorts) {
+    const map = getTrailMap(r.slug)
+    assert.equal(new URL(map.url).protocol,'https:')
+    assert.ok(['jpg','pdf','png','webp'].includes(map.extension))
+    if (r.zone !== 'catalunya') {
+      const [gallery] = resortCameras(r.slug,r.name)
+      assert.equal(new URL(gallery.url).protocol,'https:')
+    }
+  }
+  assert.equal(mapSectors('larra-belagua').length,4)
+  assert.equal(getTrailMap('constructor'),undefined)
+})
+
+test('Courchevel switches from live counters to a daily bulletin outside skiing hours', () => {
+  const r = station('courchevel')
+  assert.equal(preferDayReport(r,Date.parse('2026-12-22T11:00:00Z')),false)
+  assert.equal(preferDayReport(r,Date.parse('2026-12-22T16:00:00Z')),true)
+  assert.equal(preferDayReport(r,Date.parse('2026-12-22T05:00:00Z')),true)
+})
+
+test('Astún uses its own sector when the daytime bulletin adds weather before depths', () => {
+  const r = read('astun','Astún-Candanchú miércoles, 23 diciembre 10:09 ASTÚN Abierta CANDANCHÚ Abierta ASTÚN Temperatura -3,0ºC Espesor min/max (en cm) 60 / 110 Km. esquiables 20 CANDANCHÚ Temperatura -2ºC Espesor min/max (en cm) 50 / 140 Km. esquiables 23,5 Instalaciones y más Astún Pistas 25 Ver más información Remontes 6')
+  assert.deepEqual([r.trailsOpen,r.skiableKmOpen,r.snowMax],[25,20,110])
 })

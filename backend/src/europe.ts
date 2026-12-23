@@ -77,8 +77,29 @@ export async function fetchCircuits(url: string) {
   return parseCircuits(await page(url))
 }
 
+// Live lift counters are reset as facilities close. Outside operating hours
+// prefer a dated daily bulletin to a partial count from the night shift.
+const localTime = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+})
+
+export function preferDayReport(r: Resort, now: number) {
+  const hour = localTime.format(now).slice(-5)
+  return (r.bulletin || r.swissId || r.website.includes('altiservice.com') || r.website.includes('n-py.com')) &&
+    (hour < '09:00' || hour >= '16:30')
+}
+
 export async function fetchEuropeanReport(r: Resort) {
   const sources: (() => Promise<SkiReport | undefined>)[] = []
+  const id = r.snowId
+  const national = async () => id ? (await reports.get(countries[r.zone])?.get())?.data.get(id) : undefined
+  const daily = preferDayReport(r, Date.now())
+  if (daily && id) sources.push(async () => {
+    const report = await national()
+    const today = localTime.format(Date.now()).slice(0, 10)
+    if (!report || localTime.format(Date.parse(report.asOf)).slice(0, 10) !== today) return
+    if (report.trailsOpen != null || report.skiableKmOpen != null || report.status === 'closed') return report
+  })
   const url = bulletinUrl(r)
   if (url) sources.push(async () => {
     const levels = url.includes('altiservice.com') ? url.replace('/info-pistes', '/meteo-et-enneigement')
@@ -88,16 +109,16 @@ export async function fetchEuropeanReport(r: Resort) {
   })
   if (['ax-3-domaines', 'guzet', 'krvavec'].includes(r.slug)) sources.push(() => liveWidget(r))
   const skiResortFallback = async () => {
-    const url = 'https://www.skiresort.com/en/ski-resort/' + r.slug + '/snow-report/'
+    const skiId = r.slug === 'bormio' ? 'bormio-cima-bianca' : r.slug
+    const url = 'https://www.skiresort.com/en/ski-resort/' + skiId + '/snow-report/'
     return skiResort(await page(url), url)
   }
   if (r.slug === 'luchon-superbagneres') sources.push(skiResortFallback)
   if (['arago', 'pirineu-frances', 'catalunya'].includes(r.zone)) {
     sources.push(async () => esquiades((await pyrenees.get())?.data ?? '', r))
   }
-  const id = r.snowId
-  if (id) sources.push(async () => (await reports.get(countries[r.zone])?.get())?.data.get(id))
-  if (['krvavec', 'malbun', 'cerler', 'formigal', 'panticosa', 'candanchu'].includes(r.slug)) {
+  if (id) sources.push(national)
+  if (['bormio', 'krvavec', 'malbun', 'cerler', 'formigal', 'panticosa', 'candanchu'].includes(r.slug)) {
     sources.push(skiResortFallback)
   }
   for (const source of sources) {

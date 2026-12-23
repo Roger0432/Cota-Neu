@@ -47,8 +47,7 @@ export default function MapPage({ resorts }: { resorts: Resort[] }) {
   return <section className="container map-page" aria-labelledby="map-title">
     <div className="map-heading">
       <div>
-        <p className="map-eyebrow">{zone?.range} · {zone?.label}</p>
-        <h1 id="map-title">Mapa d’estacions</h1>
+        <p id="map-title" className="map-eyebrow">{zone?.range} · {zone?.label}</p>
         <p>Selecciona un marcador per consultar la fitxa de l’estació.</p>
       </div>
       <span className="map-count">{resorts.length} {resorts.length === 1 ? 'estació' : 'estacions'}</span>

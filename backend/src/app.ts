@@ -22,6 +22,12 @@ app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok' })
 })
 
+const stations = resorts.map(({ slug, name, region, zone }) => ({ slug, name, region, zone }))
+app.get('/api/stations', (_request, response) => {
+  response.set('Cache-Control', 'public, max-age=3600')
+  response.json({ stations })
+})
+
 app.get('/api/resorts', async (request, response) => {
   const zone = request.query.zone ?? 'catalunya'
   if (typeof zone !== 'string' || !zones.includes(zone)) {
