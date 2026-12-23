@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, Check, Columns3, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import StationSearch from './StationSearch'
 import { estimatedDepth, fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, type Resort } from './resorts'
 import { zones } from './zones'
@@ -13,41 +13,18 @@ function initialSelection() {
     return [...new Set((list ?? '').split(',').filter(s => /^[a-z0-9-]{1,80}$/.test(s)))].slice(0, limit)
 }
 
-export function useComparison(active: boolean) {
+function useComparison() {
     const [selected, setSelected] = useState(initialSelection)
     const href = '/comparador?estacions=' + selected.join(',')
     useEffect(() => {
         try { localStorage.setItem(key, selected.join(',')) } catch { /* Optional */ }
-        if (active) history.replaceState(null, '', href)
-    }, [active, selected, href])
+        history.replaceState(null, '', href)
+    }, [selected, href])
     function toggle(slug: string) {
         setSelected(items => items.includes(slug) ? items.filter(s => s !== slug)
             : items.length < limit ? [...items, slug] : items)
     }
-    return { selected, toggle, clear: () => setSelected([]), href }
-}
-
-export const ComparisonContext = createContext<ReturnType<typeof useComparison> | null>(null)
-
-export function CompareButton({ resort, detail = false }: { resort: Resort; detail?: boolean }) {
-    const { selected, toggle } = useContext(ComparisonContext)!
-    const added = selected.includes(resort.slug)
-    const full = !added && selected.length >= limit
-    const label = full ? 'Comparador ple · Màxim tres estacions' : added ? 'Treu del comparador' : 'Compara'
-    return <button type="button" className="compare-button" disabled={full} aria-pressed={added}
-        title={label} aria-label={label + ' · ' + resort.name} onClick={() => toggle(resort.slug)}>
-        {added ? <Check size={18}/> : <Columns3 size={18}/>}
-        {detail && (added ? 'Afegida' : 'Compara')}
-    </button>
-}
-
-export function ComparisonBar() {
-    const { selected, href, clear } = useContext(ComparisonContext)!
-    if (!selected.length) return null
-    return <div className="compare-bar">
-        <a href={href}><Columns3 size={17}/> Compara · {selected.length} de {limit} <ArrowRight size={17}/></a>
-        <button type="button" onClick={clear} aria-label="Buida el comparador"><X size={17}/></button>
-    </div>
+    return { selected, toggle, clear: () => setSelected([]) }
 }
 
 type Result = Resort | 'error' | 'missing'
@@ -86,7 +63,7 @@ const weather: Metric[] = [
 ]
 
 export default function Comparison() {
-    const { selected, toggle, clear } = useContext(ComparisonContext)!
+    const { selected, toggle, clear } = useComparison()
     const [results, setResults] = useState<Record<string, Result>>({})
     const pending = useRef(new Map<string, AbortController>())
     useEffect(() => {

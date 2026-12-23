@@ -302,14 +302,8 @@ button { cursor: pointer; }
 .camera-name svg:last-child { margin-left: auto; }
 
 /* Comparison */
-.compare-button, .comparison button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border: 1px solid var(--line); background: white; color: var(--blue); border-radius: .7rem; flex: none; width: 40px; height: 40px; }
-.compare-button:hover, .comparison button:hover { background: #eaf3fc; }
-.compare-button[aria-pressed=true] { background: #174b84; color: white; }
-.compare-button:disabled { opacity: .4; cursor: default; }
-.detail-topline .compare-button { margin-left: auto; width: auto; padding: 0 .65rem; height: 44px; font-size: .88rem; font-weight: 700; }
-.compare-bar { position: sticky; bottom: max(.85rem, env(safe-area-inset-bottom)); width: fit-content; margin: 0 auto 1rem; z-index: 20; display: flex; align-items: center; border-radius: 2rem; background: #123f70; box-shadow: 0 4px 20px #163a5c38; }
-.compare-bar a, .compare-bar button { display: flex; gap: .65rem; padding: 0 1rem; height: 48px; align-items: center; color: white; background: transparent; text-decoration: none; font-weight: 700; font-size: .94rem; border: none; }
-.compare-bar button { border-left: 1px solid #ffffff44; }
+.comparison button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border: 1px solid var(--line); background: white; color: var(--blue); border-radius: .7rem; flex: none; width: 40px; height: 40px; }
+.comparison button:hover { background: #eaf3fc; }
 .compare-page { padding: 1.5rem 0 2.5rem; max-width: 62rem; }
 .compare-page > p { font-size: .91rem; line-height: 1.5; color: var(--muted); margin: .55rem 0 1rem; }
 .compare-title { display: flex; align-items: center; justify-content: space-between; gap: .4rem; flex-wrap: wrap; }

@@ -1,5 +1,5 @@
 import ZonePicker from './ZonePicker'
-import Comparison, { CompareButton, ComparisonBar, ComparisonContext, useComparison } from './Comparison'
+import Comparison from './Comparison'
 import StationSearch from './StationSearch'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
@@ -85,7 +85,6 @@ function ResortCard({ resort }: { resort: Resort }) {
                 <h3><a href={`/estacions/${resort.slug}`}>{resort.name}</a></h3>
                 <p><MapPin size={14} aria-hidden="true" />{resort.region}{resort.zone === 'navarra' && ' · Esquí nòrdic'}</p>
             </div>
-            <CompareButton resort={resort}/>
         </div>
         <div className="card-status">
             {resort.liveCounter ? <span className="status">Recompte fora d’horari</span> : <Status report={resort.report} />}
@@ -324,7 +323,6 @@ function ResortDetail({ resort }: { resort: Resort }) {
         <header className="detail-cover">
             <div className="detail-topline">
                 <nav aria-label="Ubicació"><a href={`/?zona=${resort.zone}#estacions`}><ArrowLeft size={17} aria-hidden="true" />Estacions</a></nav>
-                <CompareButton resort={resort} detail/>
                 <div className="resort-actions" ref={actionsRef} onBlur={event => {
                     if (!event.currentTarget.contains(event.relatedTarget)) setActionsOpen(false)
                 }}>
@@ -380,7 +378,6 @@ export default function App() {
     const path = window.location.pathname
     const isMap = path === '/mapa' || path === '/mapa/'
     const comparing = path === '/comparador' || path === '/comparador/'
-    const comparison = useComparison(comparing)
     const slug = /^\/estacions\/([a-z0-9-]+)\/?$/.exec(path)?.[1]
     const [state, setState] = useState<LoadState>({ status: 'loading' })
     const [zone, setZone] = useState(initialZone)
@@ -418,14 +415,14 @@ export default function App() {
 
     const notFound = (!slug && path !== '/' && !isMap && !comparing) || state.status === 'not-found'
 
-    return <ComparisonContext.Provider value={comparison}>
+    return <>
         <header className="site-header"><div className="container site-nav">
             <Brand />
             <StationSearch />
             <nav aria-label="Principal">
                 <a href={`/?zona=${activeZone}#estacions`} aria-current={path === '/' ? 'page' : undefined} aria-label="Estacions"><List size={21}/><span>Estacions</span></a>
                 <a href={`/mapa?zona=${activeZone}`} aria-current={isMap ? 'page' : undefined} aria-label="Mapa"><MapIcon size={20}/><span>Mapa</span></a>
-                <a href={comparison.href} aria-current={comparing ? 'page' : undefined} aria-label="Comparador"><Columns3 size={20}/><span>Comparador</span></a>
+                <a href="/comparador" aria-current={comparing ? 'page' : undefined} aria-label="Comparador"><Columns3 size={20}/><span>Comparador</span></a>
             </nav>
         </div></header>
         <main>
@@ -440,7 +437,6 @@ export default function App() {
                     </div>
                         : state.status === 'ready' && (slug ? <ResortDetail resort={state.resorts[0]} />
                             : <Suspense fallback={<div className="container message" role="status">Carregant el mapa…</div>}><MapPage resorts={state.resorts} /></Suspense>)}
-            {!comparing && !isMap && <ComparisonBar/>}
         </main>
         <footer className="site-footer"><div className="container footer-inner">
             <Brand />
@@ -449,5 +445,5 @@ export default function App() {
                 <p>Previsions i estimacions d’<a href="https://open-meteo.com/">Open-Meteo</a> i dades de pistes i webcams d’<a href="https://dadesobertes.fgc.cat/">FGC</a>, adaptades sota <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
             </div>
         </div></footer>
-    </ComparisonContext.Provider>
+    </>
 }
