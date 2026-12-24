@@ -181,13 +181,19 @@ function tavascan($: CheerioAPI, url: string) {
 // Only accept dated, labelled totals. Never infer the station totals from sector rows.
 export function parseBaqueira(body: string, url: string) {
   const updated = body.match(/actualiza(?:do|ción)[^\d]{0,20}\d{1,2}\/\d{1,2}\/\d{2,4}(?:[\s,]+\d{1,2}:\d{2})?/i)
-  const totals = body.split(/(?:Baqueira\s+1800|por sectores|estado de los sectores)/i)[0]
+  const totals = body.split(/(?:^\s*(?:Baqueira|Beret|Baciver|Bonaigua)\s*$|Baqueira\s+1800|por sectores|estado de los sectores)/im)[0]
   const [trailsOpen, trailsTotal] = pair(totals.match(/pistas(?: abiertas)?\s*:?\s*[\d /]+/i)?.[0] ?? '')
   const [liftsOpen, liftsTotal] = pair(totals.match(/remontes(?: abiertos)?\s*:?\s*[\d /]+/i)?.[0] ?? '')
-  const [skiableKmOpen, skiableKmTotal] = pair(totals.match(/km(?: esquiables)?(?: abiertos)?\s*:?\s*[\d., /]+/i)?.[0] ?? '')
+  const [skiableKmOpen, skiableKmTotal] = pair(totals.match(/(?:km|kil[oó]metros)(?: esquiables)?(?: abiertos)?\s*:?\s*[\d., /]+/i)?.[0] ?? '')
+  // Only present a station-wide quality when the reporting sectors agree.
+  const qualities = new Set(Array.from(body.matchAll(/tipo de nieve:\s*([^\r\n]+)/gi),
+    match => match[1].trim().toLowerCase()).filter(value => /[a-z]/i.test(value)))
+  const [quality] = qualities
+  const translations: Record<string, string> = { polvo: 'Pols', primavera: 'Primavera', dura: 'Dura', húmeda: 'Humida' }
   const depth = totals.match(/espesor(?: de nieve)?\s*:?\s*(\d+)\s*(?:cm)?\s*[-/–]\s*(\d+)\s*cm/i)
   return summary(reportTime(updated?.[0] ?? ''), url, {
     trailsOpen, trailsTotal, liftsOpen, liftsTotal, skiableKmOpen, skiableKmTotal,
+    quality: qualities.size === 1 ? translations[quality] ?? quality : null,
     snowMin: amount(depth?.[1]), snowMax: amount(depth?.[2]),
   })
 }

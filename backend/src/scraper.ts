@@ -1,4 +1,4 @@
-import { chromium, type Browser, type Page } from 'playwright-core'
+import { chromium, devices, type Browser, type Page } from 'playwright-core'
 import type { Resort } from './catalog.js'
 import { type SkiReport, freshness, parseBaqueira, parseLleida, parseReport } from './reports.js'
 
@@ -19,8 +19,13 @@ export async function renderReport(url: string, extract?: (page: Page) => Promis
   browser ??= launch()
   try {
     const instance = await browser
-    const page = await instance.newPage({ locale: 'ca-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block' })
-    const pirineu = new URL(url).hostname === 'pirineu365.cat'
+    const { hostname } = new URL(url)
+    const pirineu = hostname === 'pirineu365.cat'
+    const baqueira = hostname === 'www.baqueira.es'
+    const page = await instance.newPage({
+      ...(baqueira ? devices['Desktop Chrome'] : {}),
+      locale: baqueira ? 'es-ES' : 'ca-ES', timezoneId: 'Europe/Madrid', serviceWorkers: 'block',
+    })
     try {
       await page.route('**/*', route => {
         const request = route.request()
@@ -29,7 +34,7 @@ export async function renderReport(url: string, extract?: (page: Page) => Promis
         const allowed = target.protocol === 'https:' &&
           (!pirineu || target.hostname === 'pirineu365.cat' || target.hostname.endsWith('.pirineu365.cat'))
         const type = request.resourceType()
-        return allowed && (['document', 'script', 'xhr', 'fetch'].includes(type) || (extract && type === 'stylesheet'))
+        return allowed && (['document', 'script', 'xhr', 'fetch'].includes(type) || ((extract || baqueira) && type === 'stylesheet'))
           ? route.continue() : route.abort()
       })
       const response = await page.goto(url, { waitUntil: 'commit', timeout: 8000 })
@@ -37,8 +42,10 @@ export async function renderReport(url: string, extract?: (page: Page) => Promis
       // Read the rendered report, never the network responses of the site's scripts.
       if (extract) return await extract(page)
       if (!pirineu) {
-        await page.getByText(/actualiza(?:do|ción)/i).first().waitFor({ timeout: 9000 })
-        return parseBaqueira(await page.locator('body').innerText(), url)
+        const main = page.locator('#main')
+        await main.locator('[data-hero-meteo-updated]').filter({ hasText: /\d+\/\d+\/\d+/ }).first()
+          .waitFor({ timeout: 9000 })
+        return parseBaqueira(await main.innerText(), url)
       }
       await page.locator('.highlight-container-item .highlight-info').filter({ hasText: /\d+\s*\/\s*\d+/ })
         .first().waitFor({ state: 'attached', timeout: 12000 })

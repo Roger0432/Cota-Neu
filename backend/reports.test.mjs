@@ -81,6 +81,39 @@ test('Tavascan cannot inherit the Nordic count or opening state', () => {
   assert.equal(report.trailsOpen, null)
 })
 
+test('Baqueira reads the official summary, including zero lifts, independently of sector counters', () => {
+  const text = `ACTUALIZADO 24/12/2026 17:05H
+Kilómetros esquiables
+109/175
+Remontes
+0/36
+Kilómetros pisados
+84/109
+Pistas abiertas
+83/133
+Espesor
+60/100 cm
+BAQUEIRA
+PISTAS
+36/39
+REMONTES
+0/12
+BERET
+Tipo de nieve:
+Polvo
+BACIVER
+Tipo de nieve:
+Polvo`
+  const part = parseBaqueira(text, baqueira)
+  assert.equal(part.asOf, '2026-12-24T16:05:00.000Z')
+  assert.deepEqual([part.skiableKmOpen, part.skiableKmTotal], [109, 175])
+  assert.deepEqual([part.trailsOpen, part.trailsTotal], [83, 133])
+  assert.deepEqual([part.liftsOpen, part.liftsTotal], [0, 36])
+  assert.deepEqual([part.snowMin, part.snowMax, part.quality], [60, 100, 'Pols'])
+  assert.equal(parseBaqueira(text.replace('Polvo', 'Dura'), baqueira).quality, null)
+  assert.equal(parseBaqueira(text.replace('83/133', '—'), baqueira).trailsOpen, null)
+})
+
 test('Baqueira rejects an error page and ignores sector rows in a synthetic example', () => {
   assert.throws(() => parseBaqueira('403 Forbidden', baqueira))
   const report = parseBaqueira('Actualización 22/12/2026 08:00 Pistas abiertas 3 / 5 Por sectores Remontes 2 / 3', baqueira)

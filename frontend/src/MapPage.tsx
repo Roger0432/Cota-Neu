@@ -1,10 +1,10 @@
 import { zones } from './zones'
 import { useEffect, useRef } from 'react'
 import { control, divIcon, map, marker, tileLayer } from 'leaflet'
-import type { Resort } from './resorts'
+import type { Station } from './resorts'
 import 'leaflet/dist/leaflet.css'
 
-export default function MapPage({ resorts }: { resorts: Resort[] }) {
+export default function MapPage({ resorts }: { resorts: Station[] }) {
   const mapElement = useRef<HTMLDivElement>(null)
 
   useEffect(() => {

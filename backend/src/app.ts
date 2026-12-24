@@ -22,7 +22,7 @@ app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok' })
 })
 
-const stations = resorts.map(({ slug, name, region, zone }) => ({ slug, name, region, zone }))
+const stations = resorts.map(({ slug, name, region, zone, latitude, longitude }) => ({ slug, name, region, zone, latitude, longitude }))
 app.get('/api/stations', (_request, response) => {
   response.set('Cache-Control', 'public, max-age=3600')
   response.json({ stations })
@@ -32,6 +32,23 @@ app.get('/api/resorts', async (request, response) => {
   const zone = request.query.zone ?? 'catalunya'
   if (typeof zone !== 'string' || !zones.includes(zone)) {
     response.status(404).json({ error: 'Zona no trobada' })
+    return
+  }
+  if (request.query.stream === '1') {
+    const group = stations.filter(item => item.zone === zone)
+    response.set('Content-Type', 'application/x-ndjson; charset=utf-8')
+    response.set('Cache-Control', 'no-store')
+    response.set('X-Accel-Buffering', 'no')
+    response.write(JSON.stringify({ stations: group }) + '\n')
+    await Promise.all(group.map(async station => {
+      try {
+        const [resort] = await listResorts(station.slug)
+        if (!response.destroyed) response.write(JSON.stringify({ resort }) + '\n')
+      } catch {
+        if (!response.destroyed) response.write(JSON.stringify({ failed: station.slug }) + '\n')
+      }
+    }))
+    response.end()
     return
   }
   const data = await listResorts(undefined, zone)

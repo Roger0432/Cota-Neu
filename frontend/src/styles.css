@@ -64,13 +64,15 @@ button { cursor: pointer; }
 .status > span { width: .43rem; height: .43rem; border-radius: 50%; background: currentColor; }
 .status--open, .status--partial { color: #17604b; background: #e2f5ee; }
 .status--closed { color: #922b39; background: #fcebf0; }
-.metrics { display: grid; gap: .6rem; grid-template-columns: repeat(3, 1fr); padding: .8rem 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.metrics { display: grid; gap: .6rem; grid-template-columns: repeat(3, 1fr); margin-top: auto; padding-top: .8rem; border-top: 1px solid var(--line); }
 .metric dt { color: var(--muted); font-size: .875rem; display: flex; gap: .3rem; align-items: center; }
 .metric dt svg { flex: none; color: var(--blue); }
 .metric dd { font-weight: 700; margin-top: .3rem; }
 .metric abbr { text-decoration: none; }
 .report-scope { font-size: .88rem; font-weight: 600; color: var(--blue); }
-.card-footer { display: flex; flex-wrap: wrap; gap: .4rem .8rem; justify-content: space-between; margin-top: auto; align-items: center; color: var(--muted); font-size: .82rem; }
+.card-note { color: var(--muted); font-size: .82rem; }
+.pending-card { min-height: 12.5rem; }
+.pending-card::after { content: ""; height: 2.7rem; border-radius: .5rem; background: #f0f5f8; margin-top: auto; }
 .message { padding: 2.5rem 1rem; text-align: center; margin-block: 2rem; }
 .message p { margin-top: .65rem; color: var(--muted); }
 .message button, .message a { display: inline-block; margin-top: 1rem; }
@@ -258,7 +260,9 @@ button { cursor: pointer; }
 .controls { display: flex; align-items: center; gap: .5rem; margin: 1rem 0 1.2rem; }
 .controls label, .area { display: flex; align-items: center; justify-content: center; gap: .4rem; position: relative; padding: 0 .95rem; min-width: 0; height: 2.65rem; font-weight: 600; font-size: .91rem; border-radius: 2rem; background: white; border: 1px solid var(--line); }
 .area { background: #174b84; color: white; border-color: transparent; }
-.controls label:last-child { margin-left: auto; }
+.controls .picker { margin-right: auto; }
+.controls label { width: 44px; height: 44px; color: var(--blue); }
+.controls label.active { background: #174b84; color: white; border-color: #174b84; }
 .controls label:focus-within { outline: 2px solid #287abd; outline-offset: 2px; }
 .controls label:hover { border-color: #709ac5; }
 .controls select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 1rem; }
@@ -273,8 +277,8 @@ button { cursor: pointer; }
   .search { padding: 0 .6rem; gap: .35rem; }
   .search input { height: 2.4rem; }
   .controls { gap: .32rem; margin: .8rem 0 1rem; }
-  .controls label, .area { font-size: .83rem; padding: 0 .55rem; gap: .25rem; flex: 1 1 auto; }
-  .controls .picker { flex: 1.5 1 auto; }
+  .area { font-size: .88rem; padding: 0 .8rem; gap: .35rem; }
+  .controls .picker { max-width: calc(100% - 104px); }
   .section-heading h1 { font-size: 1.32rem; }
 }
 @media(max-width: 25rem) {

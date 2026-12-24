@@ -3,13 +3,13 @@ import Comparison from './Comparison'
 import StationSearch from './StationSearch'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
-    ArrowLeft, CableCar, Camera, ChevronDown, Columns3, Layers, Route, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
+    ArrowLeft, CableCar, Camera, SlidersHorizontal, Columns3, Layers, Route, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow,
     Download, ExternalLink, MapPin, MoreHorizontal, MountainSnow, Navigation, List, Map as MapIcon, ArrowUpDown, Share2, Snowflake, Sun, Thermometer, Wind,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { initialZone, selectZone, zones, type Zone } from './zones'
-import { estimatedDepth, fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMapUrl } from './resorts'
-import type { Resort, Webcam } from './resorts'
+import { estimatedDepth, fetchMapZone, fetchResorts, formatDay, formatTime, measure, ratio, snowDepth, trailMapUrl } from './resorts'
+import type { Resort, Station, Webcam } from './resorts'
 import './styles.css'
 
 const MapPage = lazy(() => import('./MapPage'))
@@ -17,7 +17,10 @@ const MapPage = lazy(() => import('./MapPage'))
 type SortOrder = 'name' | 'snow' | 'trails' | 'temperature'
 type Filter = 'all' | 'skiing' | 'closed'
 
-type LoadState = { status: 'loading' | 'error' | 'not-found' } | { status: 'ready'; resorts: Resort[] }
+type LoadState =
+    | { status: 'partial'; stations: Station[]; resorts: Resort[]; interrupted: boolean }
+    | { status: 'map'; stations: Station[] }
+    | { status: 'loading' | 'error' | 'not-found' } | { status: 'ready'; resorts: Resort[] }
 
 const sortOptions: Record<SortOrder, string> = {
     name: 'Nom',
@@ -96,10 +99,8 @@ function ResortCard({ resort }: { resort: Resort }) {
             <AccessMetric resort={resort} />
             <Metric icon={Thermometer} label="Temperatura" value={measure(resort.report?.observation?.temperature ?? resort.weather?.temperature, '°C')} />
         </dl>
-        <div className="card-footer">
-            {resort.report?.closedSeason ? <span>Esquí alpí tancat · Temporada {resort.report.closedSeason}</span>
-                : resort.report ? <span>{resort.report.sourceName ?? 'Part oficial'} · {resort.report.retrieved && 'Consultat el '}<time dateTime={resort.report.asOf}>{formatTime(resort.report.asOf)}</time></span> : resort.weather && <span>{resort.weatherStale ? 'Previsió antiga' : 'Previsió'} · <time dateTime={resort.weather.asOf}>{formatTime(resort.weather.asOf)}</time></span>}
-        </div>
+        {resort.report?.closedSeason && <p className="card-note">Esquí alpí tancat · Temporada {resort.report.closedSeason}</p>}
+        {resort.weatherStale && <p className="card-note">Previsió antiga</p>}
     </article>
 }
 
@@ -121,7 +122,7 @@ function Dashboard({ state, zone, onZone, onRetry }: {
 }) {
     const [order, setOrder] = useState<SortOrder>('name')
     const [filter, setFilter] = useState<Filter>('all')
-    const resorts = state.status === 'ready' ? state.resorts : []
+    const resorts = state.status === 'ready' || state.status === 'partial' ? state.resorts : []
     const visible = resorts.filter(resort => {
         if (filter === 'closed') return resort.report?.status === 'closed' || (!resort.report?.status && (resort.report?.trailsOpen === 0 || resort.report?.skiableKmOpen === 0))
         if (filter === 'skiing') return resort.report?.status === 'open' || resort.report?.status === 'partial'
@@ -135,33 +136,50 @@ function Dashboard({ state, zone, onZone, onRetry }: {
         return a.name.localeCompare(b.name, 'ca')
     })
     const count = visible.length
-    const total = resorts.length
+    const total = state.status === 'partial' ? state.stations.length : resorts.length
+    const loading = state.status === 'partial' && !state.interrupted
+    const cards: (Station | Resort)[] = visible
+    if (state.status === 'partial' && filter === 'all') {
+        const loaded = new Set(resorts.map(r => r.slug))
+        cards.push(...state.stations.filter(s => !loaded.has(s.slug)))
+        if (order === 'name') cards.sort((a,b) => a.name.localeCompare(b.name, 'ca'))
+    }
     return <section id="estacions" className="container stations" aria-labelledby="station-heading">
         <div className="section-heading">
             <h1 id="station-heading">{zone.range} <span>· {zone.label}</span></h1>
-            <p aria-live="polite">{total > 0 && `${count} de ${total} ${total === 1 ? 'estació' : 'estacions'}`}</p>
+            <p aria-live="polite">{loading ? resorts.length + ' de ' + total + ' carregades' : total > 0 && `${count} de ${total} ${total === 1 ? 'estació' : 'estacions'}`}</p>
         </div>
         <div className="controls" role="group" aria-label="Filtra i ordena les estacions">
             <ZonePicker zone={zone} onZone={onZone} />
-            <label><span>{filter === 'all' ? 'Totes' : filter === 'skiing' ? 'Obertes' : 'Sense pistes'}</span><ChevronDown size={14}/>
+            <label className={filter === 'all' ? '' : 'active'} title="Filtra per estat">
+                <SlidersHorizontal size={19} aria-hidden="true"/>
                 <select aria-label="Estat de les pistes" value={filter} onChange={e => setFilter(e.target.value as Filter)}>
                     <option value="all">Totes</option><option value="skiing">Amb pistes obertes</option><option value="closed">Sense pistes obertes</option>
                 </select>
             </label>
-            <label><ArrowUpDown size={16}/><span>{{ name: 'Nom', snow: 'Gruix', trails: 'Obertura', temperature: 'Temp.' }[order]}</span>
+            <label className={order === 'name' ? '' : 'active'} title={'Ordena per ' + sortOptions[order]}>
+                <ArrowUpDown size={20} aria-hidden="true"/>
                 <select aria-label="Ordena per" value={order} onChange={e => setOrder(e.target.value as SortOrder)}>
                     {Object.entries(sortOptions).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
             </label>
         </div>
-        {resorts.length > 0 && resorts.every(resort => !resort.weather) && <p className="notice">La previsió meteorològica no està disponible en aquest moment.</p>}
+        {state.status === 'partial' && state.interrupted && <p className="notice" role="alert">Falten dades d’algunes estacions. <button onClick={onRetry}>Torna-ho a provar</button></p>}
+        {state.status === 'ready' && resorts.length > 0 && resorts.every(resort => !resort.weather) && <p className="notice">La previsió meteorològica no està disponible en aquest moment.</p>}
         {state.status === 'loading' ? <div className="message" role="status">Carregant les estacions…</div>
             : state.status === 'error' ? <div className="message" role="alert">
                 <h2>No s’han pogut carregar les dades</h2><button type="button" onClick={onRetry}>Torna-ho a provar</button>
             </div>
-            : count > 0 ? <div className="resort-grid">
-                {visible.map(resort => <ResortCard resort={resort} key={resort.slug} />)}
-            </div> : <div className="message">
+            : cards.length > 0 ? <div className="resort-grid">
+                {cards.map(resort => 'report' in resort ? <ResortCard resort={resort} key={resort.slug} />
+                    : <article className="resort-card pending-card" key={resort.slug}>
+                        <div className="card-heading"><div>
+                            <h3><a href={'/estacions/' + resort.slug}>{resort.name}</a></h3>
+                            <p><MapPin size={14} aria-hidden="true"/>{resort.region}</p>
+                        </div></div>
+                        <p className="card-note">{loading ? 'Carregant dades…' : 'Dades no disponibles'}</p>
+                    </article>)}
+            </div> : loading ? <p role="status">Carregant les estacions…</p> : <div className="message">
                 <h3>No s’ha trobat cap estació</h3>
                 <button type="button" onClick={() => { setFilter('all') }}>Mostra totes les estacions</button>
             </div>}
@@ -387,11 +405,20 @@ export default function App() {
     useEffect(() => {
         if (!slug && path !== '/' && !isMap) return
         const controller = new AbortController()
-        fetchResorts(slug, zone.id, controller.signal).then(resorts => {
-            if (!controller.signal.aborted) setState(resorts ? { status: 'ready', resorts } : { status: 'not-found' })
-        }).catch(() => {
-            if (!controller.signal.aborted) setState({ status: 'error' })
-        })
+        const update = (next: LoadState) => {
+            if (!controller.signal.aborted) setState(next)
+        }
+        async function load() {
+            if (isMap) {
+                update({ status: 'map', stations: await fetchMapZone(zone.id, controller.signal) })
+                return
+            }
+            const resorts = await fetchResorts(slug, zone.id, controller.signal, (stations, items, interrupted) =>
+                update({ status: 'partial', stations, resorts: items, interrupted }))
+            if (resorts) update({ status: 'ready', resorts })
+            else if (slug) update({ status: 'not-found' })
+        }
+        load().catch(() => update({ status: 'error' }))
         return () => controller.abort()
     }, [path, slug, isMap, attempt, zone.id])
 
@@ -435,8 +462,8 @@ export default function App() {
                         <h2>No s’han pogut carregar les dades</h2>
                         <button type="button" onClick={() => { setState({ status: 'loading' }); setAttempt(value => value + 1) }}>Torna-ho a provar</button>
                     </div>
-                        : state.status === 'ready' && (slug ? <ResortDetail resort={state.resorts[0]} />
-                            : <Suspense fallback={<div className="container message" role="status">Carregant el mapa…</div>}><MapPage resorts={state.resorts} /></Suspense>)}
+                        : state.status === 'ready' ? <ResortDetail resort={state.resorts[0]} />
+                            : state.status === 'map' && (<Suspense fallback={<div className="container message" role="status">Carregant el mapa…</div>}><MapPage resorts={state.stations} /></Suspense>)}
         </main>
         <footer className="site-footer"><div className="container footer-inner">
             <Brand />
